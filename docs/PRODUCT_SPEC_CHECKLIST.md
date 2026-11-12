@@ -22,6 +22,13 @@ authority on delivered product behaviour.
   still serves the live Vercel production deployment only. Neither backend is
   scheduled for removal on this branch; Vercel/Convex stays online until the
   Cloudflare system is verified fully operational.
+- Reschedule recorded 12 November 2026: summit moved to 10–12 December 2026.
+  Applied to prod D1 by operator-directed `cf d1` writes (time-travel bookmark
+  taken first; fingerprint drift limited to `siteSettings`, `programmeDays`,
+  `cmsEntries`, `auditEvents` as expected; audit rows record the actor). Code
+  fallbacks and SEO shipped in the same release (`summit-website` version
+  `158dc760`). Convex prod still holds October dates — left untouched; it is
+  legacy until decommission.
 - Prod state verified 12 October 2026: `summit-website` Worker live
   (`https://summit-website.venue-mind.workers.dev`, 21/21 public routes 200);
   `summit-db` at ledger `0001`–`0005` with content byte-identical to the 4
