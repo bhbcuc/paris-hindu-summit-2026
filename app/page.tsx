@@ -84,7 +84,7 @@ export default function HomePage() {
       <section className="assembly-home-hero">
         <div className="assembly-home-copy">
           <p className="kicker">
-            {settings?.heroEyebrow ?? "Global summit · October 2026"}
+            {settings?.heroEyebrow ?? "Global summit · December 2026"}
           </p>
           <TextReveal
             as="h1"

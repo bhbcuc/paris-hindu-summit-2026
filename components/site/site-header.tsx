@@ -104,7 +104,7 @@ export function SiteHeader() {
   ]
   const programmeLinks = [
     ...(programme?.map((item) => [`/programme#${item.slug}`, `${item.tabLabel} · ${item.navigationLabel}`]) ?? [["/programme", "Full programme"]]),
-    ["/programme/honor-the-victims", "Oct 5 - Honor the Victims"],
+    ["/programme/honor-the-victims", "Dec 12 - Honor the Victims"],
   ]
   const navGroups = [
     ["About", aboutLinks],
@@ -171,7 +171,7 @@ export function SiteHeader() {
               { href: "/", label: "Home" },
               { href:"/about", label:"Overview" },
               { href:"/programme", label:"Programme" },
-              { href:"/programme/honor-the-victims", label:"Oct 5 - Honor the Victims" },
+              { href:"/programme/honor-the-victims", label:"Dec 12 - Honor the Victims" },
               { href:"/forum-packages/accommodation", label:"Accommodation Package" },
               { href:"/forum-packages/partnership-sponsorship", label:"Partnership & Sponsorship" },
               ...aboutLinks.slice(1).map(([href,label]) => ({ href,label })),

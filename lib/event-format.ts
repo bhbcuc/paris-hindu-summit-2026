@@ -2,7 +2,7 @@ export function formatEventDateRange(
   startIso: string | undefined,
   endIso: string | undefined,
   timezone: string | undefined,
-  fallback = "3–4 October 2026"
+  fallback = "10–12 December 2026"
 ) {
   if (!startIso || !endIso) return fallback
   const start = new Date(startIso)

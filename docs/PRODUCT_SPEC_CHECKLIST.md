@@ -3,7 +3,7 @@
 Last reviewed: 12 October 2026
 Source of truth: `Paris_Website_Spec.pdf`, supplied 26 July 2026
 Target launch: August 2026
-Event: 3–4 October 2026
+Event: 10–12 December 2026 (rescheduled from 3–4 October 2026; organiser decision, November 2026)
 
 This is the living delivery checklist for the public website, admin panel, content
 model, integrations, and launch. Update a checkbox only when the behaviour has

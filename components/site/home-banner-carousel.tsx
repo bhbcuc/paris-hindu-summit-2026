@@ -22,7 +22,7 @@ const fallbackBanner: HomeBanner = {
   title: "Paris Hindu Summit 2026",
   imageUrl: "/images/paris-hindu-summit-2026-banner.jpg",
   altText:
-    "Paris Hindu Summit 2026 banner announcing the Global Forum on Religious Freedom and Hindu Rights in Bangladesh, 3–4 October 2026 in Paris, France.",
+    "Paris Hindu Summit 2026 banner announcing the Global Forum on Religious Freedom and Hindu Rights in Bangladesh, 10–12 December 2026 in Paris, France.",
 }
 
 export function HomeBannerCarousel({ banners }: { banners: HomeBanner[] }) {

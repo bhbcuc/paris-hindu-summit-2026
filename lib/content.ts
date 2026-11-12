@@ -2,7 +2,7 @@ export const event = {
   name: "Paris Hindu Summit",
   descriptor: "Global Solidarity Summit for Bangladeshi Hindus",
   theme: "Justice for Bangladeshi Hindus, Solidarity Without Borders",
-  dates: "3–4 October 2026",
+  dates: "10–12 December 2026",
   venue: "Salle des Princes",
   address: "12 Rue de Stalingrad, 93700 Drancy, Paris, France",
 }

@@ -14,7 +14,7 @@ import { event, navItems } from "@/lib/content"
 export function SiteFooter() {
   const settings = useApi("/settings")
   const callout = useEditorialRecord("global-footer-callout", {
-    eyebrow:"Paris · October 2026",
+    eyebrow:"Paris · December 2026",
     title:"One room. Many institutions. A shared commitment.",
     linkLabel:"Take part",
     linkUrl:"/engage",

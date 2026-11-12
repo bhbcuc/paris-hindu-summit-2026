@@ -7,7 +7,7 @@ import FlipClock from "@/components/8starlabs-ui/flip-clock"
 import { useEditorialRecord } from "@/components/site/managed-editorial"
 import { useApi } from "@/lib/api"
 
-const FALLBACK_START = "2026-10-03T08:30:00+02:00"
+const FALLBACK_START = "2026-12-10T08:30:00+01:00"
 
 function validDate(value: string | undefined) {
   const date = new Date(value ?? FALLBACK_START)
@@ -19,7 +19,7 @@ export function HeroCountdown() {
   const copy = useEditorialRecord("home-hero-countdown", {
     eyebrow:"Paris opens in",
     title:"Make the time count.",
-    dateLabel:"03—04 / OCT",
+    dateLabel:"10—12 / DEC",
   })
   const targetDate = useMemo(
     () => validDate(settings?.eventStartIso),

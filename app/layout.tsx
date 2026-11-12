@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: "%s · Paris Hindu Summit",
   },
   description:
-    "Global Solidarity Summit for Bangladeshi Hindus, 3–4 October 2026 in Paris, France.",
+    "Global Solidarity Summit for Bangladeshi Hindus, 10–12 December 2026 in Paris, France.",
 }
 
 export default function RootLayout({

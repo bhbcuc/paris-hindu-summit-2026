@@ -151,7 +151,7 @@ export const replaceWithCurrentFlow = internalMutation({
       .unique()
     if (programmeHero) {
       await ctx.db.patch(programmeHero._id, {
-        eyebrow: "2–5 October 2026",
+        eyebrow: "9–12 December 2026",
         title: "Four days. One shared road forward.",
         summary: "From internal preparation and public testimony to institutional action, the Paris Declaration, and an interfaith pilgrimage of remembrance.",
         updatedAt,

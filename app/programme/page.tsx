@@ -6,7 +6,7 @@ export default function ProgrammePage() {
     <>
       <ManagedPageHero
         slug="programme"
-        eyebrow="2–5 October 2026"
+        eyebrow="9–12 December 2026"
         title="Four days. One shared road forward."
         intro="From internal preparation and public testimony to institutional action, the Paris Declaration, and an interfaith pilgrimage of remembrance."
       />

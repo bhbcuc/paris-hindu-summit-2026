@@ -1,8 +1,8 @@
 export const programmeDays = [
-  { slug:"day-zero", tabLabel:"Day 00", navigationLabel:"2 October", dateLabel:"Friday · 2 October 2026", summary:"Organising committee preparation.", order:0 },
-  { slug:"day-one", tabLabel:"Day 01", navigationLabel:"3 October", dateLabel:"Saturday · 3 October 2026", summary:"Understand · Engage · Inspire", order:1 },
-  { slug:"day-two", tabLabel:"Day 02", navigationLabel:"4 October", dateLabel:"Sunday · 4 October 2026", summary:"Collaborate · Commit · Conclude", order:2 },
-  { slug:"day-three", tabLabel:"Day 03", navigationLabel:"5 October", dateLabel:"Monday · 5 October 2026", summary:"Honour the victims.", order:3 },
+  { slug:"day-zero", tabLabel:"Day 00", navigationLabel:"9 December", dateLabel:"Wednesday · 9 December 2026", summary:"Organising committee preparation.", order:0 },
+  { slug:"day-one", tabLabel:"Day 01", navigationLabel:"10 December", dateLabel:"Thursday · 10 December 2026", summary:"Understand · Engage · Inspire", order:1 },
+  { slug:"day-two", tabLabel:"Day 02", navigationLabel:"11 December", dateLabel:"Friday · 11 December 2026", summary:"Collaborate · Commit · Conclude", order:2 },
+  { slug:"day-three", tabLabel:"Day 03", navigationLabel:"12 December", dateLabel:"Saturday · 12 December 2026", summary:"Honour the victims.", order:3 },
 ] as const
 
 export const programmeSessions = [

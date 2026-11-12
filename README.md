@@ -1,6 +1,6 @@
 # Paris Hindu Summit · 2026
 
-Production-shaped, responsive website for the **Global Forum on Religious Freedom and Hindu Minority Rights**, taking place on **3–4 October 2026** at Salle des Princes in Drancy, Paris.
+Production-shaped, responsive website for the **Global Forum on Religious Freedom and Hindu Minority Rights**, taking place on **10–12 December 2026** at Salle des Princes in Drancy, Paris.
 
 The visual system develops the client-selected **Design 06** direction: paper and cobalt civic architecture, signal-red actions, monumental institutional typography, strict rules, and editorial serif support.
 

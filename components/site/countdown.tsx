@@ -10,7 +10,7 @@ export function Countdown() {
 
   useEffect(() => {
     const update = () => {
-      const delta = Math.max(0, new Date(settings?.eventStartIso ?? "2026-10-03T09:00:00+02:00").getTime() - Date.now())
+      const delta = Math.max(0, new Date(settings?.eventStartIso ?? "2026-12-10T09:00:00+01:00").getTime() - Date.now())
       setRemaining({
         days: String(Math.floor(delta / 86400000)).padStart(2, "0"),
         hours: String(Math.floor(delta / 3600000) % 24).padStart(2, "0"),
