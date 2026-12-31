@@ -1634,7 +1634,7 @@ function PeopleEditor({ mode }: { mode:"speaker" | "team" | "advisory" }) {
               ...draft,
               summary:draft.summary || draft.role,
               eyebrow:category === "speaker" ? "Speaker" : category === "team" ? "Organizing Team" : "Advisory Board",
-              imageStorageId,
+              imageStorageId: imageStorageId ?? null,
             })
             toast.success("Person saved.")
             setSelected("new")

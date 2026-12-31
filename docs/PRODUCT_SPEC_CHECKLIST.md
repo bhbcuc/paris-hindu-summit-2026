@@ -263,7 +263,7 @@ items are closed as out of scope rather than pending.
 
 - [x] Add, edit, remove, reorder, draft, and publish speaker records.
 - [x] Purpose-built speaker editor uses client-facing fields: name, short introduction shown below the name, country, biography, direct profile-picture upload/selection, order, and publication state.
-- [x] The public Speakers page now reads published speaker records from Convex instead of a code-only list.
+- [x] Speaker saves store the selected R2 portrait key in D1. The public Speakers page loads it from the published CMS entry.
 - [x] Expanding a long biography replaces its preview with one continuous paragraph, without leaving a Read more control or content break inside the biography.
 - [x] Featured toggle drives the homepage teaser and the backend enforces the approved maximum of three.
 - [x] Speaker views do not substitute removed or unpublished records with hard-coded fallback people.

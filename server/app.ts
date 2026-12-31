@@ -915,21 +915,36 @@ api.post("/admin/cms/save", async (c) => {
       return c.json({ error: "Only three published speakers can be featured on the homepage." }, 400)
     }
   }
-  const existing = await c.env.DB.prepare("SELECT id FROM cmsEntries WHERE id = ?")
+  const existing = await c.env.DB.prepare("SELECT id, imageR2Key FROM cmsEntries WHERE id = ?")
     .bind(id)
-    .first<{ id: string }>()
+    .first<{ id: string; imageR2Key: string | null }>()
+  const image = body.imageStorageId
+  if (image != null && typeof image !== "string") {
+    return c.json({ error: "Invalid asset selection." }, 400)
+  }
+  // Editors without an asset picker omit this field. Explicit null removes it.
+  const imageKey = image === undefined ? existing?.imageR2Key ?? null : image || null
+  if (imageKey && imageKey !== existing?.imageR2Key) {
+    const asset = await c.env.DB.prepare("SELECT mimeType FROM assets WHERE r2Key = ?")
+      .bind(imageKey)
+      .first<{ mimeType: string }>()
+    const portrait = ["speaker", "team", "advisory"].includes(String(body.category))
+    if (!asset || (portrait && !asset.mimeType.startsWith("image/"))) {
+      return c.json({ error: "Select a valid asset for this entry." }, 400)
+    }
+  }
   if (existing) {
     await c.env.DB.prepare(
-      `UPDATE cmsEntries SET category = ?, slug = ?, title = ?, eyebrow = ?, summary = ?, body = ?, secondaryText = ?, country = ?, role = ?, email = ?, phone = ?, linkLabel = ?, linkUrl = ?, dateLabel = ?, timeLabel = ?, parentSlug = ?, "order" = ?, status = ?, featured = ?, updatedAt = ? WHERE id = ?`
+      `UPDATE cmsEntries SET category = ?, slug = ?, title = ?, eyebrow = ?, summary = ?, body = ?, secondaryText = ?, country = ?, role = ?, email = ?, phone = ?, linkLabel = ?, linkUrl = ?, dateLabel = ?, timeLabel = ?, parentSlug = ?, imageR2Key = ?, "order" = ?, status = ?, featured = ?, updatedAt = ? WHERE id = ?`
     )
-      .bind(...values, order, status, asBool(body.featured), timestamp, id)
+      .bind(...values, imageKey, order, status, asBool(body.featured), timestamp, id)
       .run()
   } else {
     await c.env.DB.prepare(
-      `INSERT INTO cmsEntries (id, category, slug, title, eyebrow, summary, body, secondaryText, country, role, email, phone, linkLabel, linkUrl, dateLabel, timeLabel, parentSlug, "order", status, featured, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO cmsEntries (id, category, slug, title, eyebrow, summary, body, secondaryText, country, role, email, phone, linkLabel, linkUrl, dateLabel, timeLabel, parentSlug, imageR2Key, "order", status, featured, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-      .bind(id, ...values, order, status, asBool(body.featured), timestamp)
+      .bind(id, ...values, imageKey, order, status, asBool(body.featured), timestamp)
       .run()
   }
   await writeAudit(c.env.DB, { id: c.get("actorId"), email: c.get("adminEmail") }, {
