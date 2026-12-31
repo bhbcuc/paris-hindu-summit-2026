@@ -5,10 +5,15 @@ Source of truth: `Paris_Website_Spec.pdf`, supplied 26 July 2026
 Target launch: August 2026
 Event: Paris Hindu Summit 2027. Preparations are under way. Date and venue pending.
 
-The 31 December organiser request supersedes the previous schedule. The local
+The 31 December organiser request supersedes the previous schedule. The live
 public site hides superseded dates, the dated banner and both countdowns.
 Before confirming a new schedule, reconcile published page copy, programme
-labels, venue, announcement and event metadata. Production rollout is pending.
+labels, venue, announcement and event metadata.
+
+On 31 December 2026, commit `4accf88` shipped to the production Worker
+`summit-website` as version `f5ad3a60-8bb2-40f1-b7ab-9704a0009f21`.
+Both custom domains served the 2027 announcement. Pre- and post-release
+D1 fingerprints matched across 25 content tables and 1,605 rows.
 
 This is the living delivery checklist for the public website, admin panel, content
 model, integrations, and launch. Update a checkbox only when the behaviour has
