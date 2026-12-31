@@ -15,7 +15,7 @@ export default function MessageRoute() {
 function MessageScreen() {
   const theme = useSummitTheme()
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { data: messages } = useMailApi<MailMessage[]>("/mail/messages")
+  const { data: messages, error, refresh } = useMailApi<MailMessage[]>(`/mail/messages?id=${encodeURIComponent(id)}`)
   const message = messages?.find((item) => item._id === id)
   const replyAddress = message?.direction === "incoming"
     ? message.fromAddress
@@ -27,6 +27,8 @@ function MessageScreen() {
       void apiFetch("/mail/read", { method: "POST", body: { id: message._id } })
     }
   }, [message])
+
+  if (error) return <Screen><Text>{error}</Text><NativeButton label="Retry" onPress={refresh} /></Screen>
 
   function confirmDelete() {
     if (!message) return

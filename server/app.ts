@@ -182,9 +182,10 @@ api.get("/settings", async (c) => {
   const { id, key, updatedAt, logoR2Key, faviconR2Key, ...settings } = row
   void id
   void key
-  void updatedAt
+
   return c.json({
     ...settings,
+    revision: String(updatedAt),
     announcementEnabled: fromBool(settings.announcementEnabled as number),
     registrationOpen: fromBool(settings.registrationOpen as number),
     donationsEnabled: fromBool(settings.donationsEnabled as number),
@@ -232,7 +233,7 @@ api.get("/cms/published", async (c) => {
     return c.json({ error: "Unknown category." }, 400)
   }
   const { results } = await c.env.DB.prepare(
-    `SELECT * FROM cmsEntries WHERE category = ? AND status = 'published' ORDER BY "order" ASC LIMIT 100`
+    `SELECT * FROM cmsEntries WHERE category = ? AND status = 'published' ORDER BY "order", id`
   )
     .bind(category)
     .all<Record<string, unknown>>()
@@ -266,7 +267,7 @@ api.get("/cms/published", async (c) => {
 
 api.get("/banners", async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT * FROM homeBanners WHERE status = 'published' ORDER BY "order" ASC LIMIT 12`
+    `SELECT * FROM homeBanners WHERE status = 'published' ORDER BY "order", id LIMIT 50`
   ).all<Record<string, unknown>>()
   return c.json(
     results
@@ -288,14 +289,14 @@ api.get("/programme", async (c) => {
   const days = await c.env.DB.prepare(
     `SELECT * FROM programmeDays WHERE status = 'published' ORDER BY "order" ASC LIMIT 10`
   ).all<Record<string, unknown>>()
+  const slugs = days.results.map(row => row.slug)
+  const children = slugs.length ? (await c.env.DB.prepare(
+    `SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY daySlug ORDER BY "order", id) AS pos
+     FROM programmeSessions WHERE daySlug IN (SELECT value FROM json_each(?)) AND status = 'published') WHERE pos <= 50 ORDER BY pos`
+  ).bind(JSON.stringify(slugs)).all<Record<string, unknown>>()).results : []
   return c.json(
-    await Promise.all(
-      days.results.map(async (day) => {
-        const sessions = await c.env.DB.prepare(
-          `SELECT * FROM programmeSessions WHERE daySlug = ? AND status = 'published' ORDER BY "order" ASC LIMIT 50`
-        )
-          .bind(day.slug)
-          .all<Record<string, unknown>>()
+      days.results.map((day) => {
+        const sessions = children.filter(row => row.daySlug === day.slug)
         return {
           _id: day.id,
           slug: day.slug,
@@ -305,7 +306,7 @@ api.get("/programme", async (c) => {
           summary: day.summary,
           order: day.order,
           status: day.status,
-          sessions: sessions.results.map((item) => ({
+          sessions: sessions.map((item) => ({
             _id: item.id,
             daySlug: item.daySlug,
             slug: item.slug,
@@ -321,7 +322,6 @@ api.get("/programme", async (c) => {
           })),
         }
       })
-    )
   )
 })
 
@@ -329,14 +329,14 @@ api.get("/charts", async (c) => {
   const series = await c.env.DB.prepare(
     `SELECT * FROM chartSeries WHERE status = 'published' ORDER BY "order" ASC LIMIT 10`
   ).all<Record<string, unknown>>()
+  const slugs = series.results.map(row => row.slug)
+  const children = slugs.length ? (await c.env.DB.prepare(
+    `SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY seriesSlug ORDER BY "order", id) AS pos
+     FROM chartPoints WHERE seriesSlug IN (SELECT value FROM json_each(?))) WHERE pos <= 100 ORDER BY pos`
+  ).bind(JSON.stringify(slugs)).all<Record<string, unknown>>()).results : []
   return c.json(
-    await Promise.all(
-      series.results.map(async (item) => {
-        const points = await c.env.DB.prepare(
-          `SELECT * FROM chartPoints WHERE seriesSlug = ? ORDER BY "order" ASC LIMIT 100`
-        )
-          .bind(item.slug)
-          .all<Record<string, unknown>>()
+      series.results.map((item) => {
+        const points = children.filter(row => row.seriesSlug === item.slug)
         return {
           _id: item.id,
           slug: item.slug,
@@ -348,7 +348,7 @@ api.get("/charts", async (c) => {
           unit: item.unit,
           order: item.order,
           status: item.status,
-          points: points.results.map((p) => ({
+          points: points.map((p) => ({
             _id: p.id,
             seriesSlug: p.seriesSlug,
             label: p.label,
@@ -358,7 +358,6 @@ api.get("/charts", async (c) => {
           })),
         }
       })
-    )
   )
 })
 
@@ -366,21 +365,21 @@ api.get("/media", async (c) => {
   const sections = await c.env.DB.prepare(
     `SELECT * FROM mediaSections WHERE status = 'published' ORDER BY "order" ASC LIMIT 50`
   ).all<Record<string, unknown>>()
+  const slugs = sections.results.map(row => row.slug)
+  const children = slugs.length ? (await c.env.DB.prepare(
+    `SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY sectionSlug ORDER BY "order", id) AS pos
+     FROM mediaItems WHERE sectionSlug IN (SELECT value FROM json_each(?)) AND status = 'published') WHERE pos <= 100 ORDER BY pos`
+  ).bind(JSON.stringify(slugs)).all<Record<string, unknown>>()).results : []
   return c.json(
-    await Promise.all(
-      sections.results.map(async (section) => {
-        const items = await c.env.DB.prepare(
-          `SELECT * FROM mediaItems WHERE sectionSlug = ? AND status = 'published' ORDER BY "order" ASC LIMIT 100`
-        )
-          .bind(section.slug)
-          .all<Record<string, unknown>>()
+      sections.results.map((section) => {
+        const items = children.filter(row => row.sectionSlug === section.slug)
         return {
           _id: section.id,
           slug: section.slug,
           name: section.name,
           description: section.description,
           order: section.order,
-          items: items.results.map((item) => ({
+          items: items.map((item) => ({
             _id: item.id,
             sectionSlug: item.sectionSlug,
             slug: item.slug,
@@ -398,7 +397,6 @@ api.get("/media", async (c) => {
           })),
         }
       })
-    )
   )
 })
 
@@ -436,7 +434,7 @@ api.post("/submissions", async (c) => {
   } catch {
     return c.json({ accepted: false, reference: "" }, 400)
   }
-  const reference = `PHS-${Date.now().toString(36).toUpperCase()}`
+  const reference = "PHS-" + newId().toUpperCase()
   if (typeof body.website === "string" && body.website) {
     return c.json({ accepted: true, reference })
   }
@@ -446,6 +444,11 @@ api.post("/submissions", async (c) => {
     return c.json({ accepted: false, reference })
   }
   if (!body.consent) return c.json({ accepted: false, reference })
+  if (type === "registration") {
+    const settings = await c.env.DB.prepare("SELECT registrationOpen FROM siteSettings WHERE key = 'primary'").first<{ registrationOpen: number }>()
+    if (!settings?.registrationOpen) return c.json({ error: "Registration is closed." }, 409)
+  }
+  if (typeof body.message === "string" && body.message.length > 5000) return c.json({ error: "Message exceeds 5,000 characters." }, 400)
   // Per-IP backstop alongside the per-email window below: one IP gets 10
   // submissions/hour, so a single actor cannot rotate emails to spam the desk.
   const ipAllowed = await checkRateLimit(
@@ -455,7 +458,7 @@ api.post("/submissions", async (c) => {
     3_600_000
   )
   if (!ipAllowed) {
-    return c.json({ accepted: false, reference }, 429)
+    return c.json({ error: "Too many submissions. Please try again in an hour." }, 429)
   }
   const timestamp = now()
   const recent = await c.env.DB.prepare(
@@ -464,14 +467,14 @@ api.post("/submissions", async (c) => {
     .bind(email)
     .first<{ createdAt: number }>()
   if (recent && timestamp - recent.createdAt < 60_000) {
-    return c.json({ accepted: false, reference })
+    return c.json({ error: "Please wait one minute between submissions." }, 429)
   }
   await c.env.DB.prepare(
     `INSERT INTO submissions (id, type, firstName, lastName, email, phone, organization, attendingAs, subject, message, consent, status, adminNote, createdAt, updatedAt)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', '', ?, ?)`
   )
     .bind(
-      newId(),
+      reference,
       type,
       str(body.firstName, 120),
       str(body.lastName, 120),
@@ -486,6 +489,7 @@ api.post("/submissions", async (c) => {
       timestamp
     )
     .run()
+  await c.env.DB.prepare("DELETE FROM rateLimits WHERE key IN (SELECT key FROM rateLimits WHERE windowStart < ? LIMIT 50)").bind(timestamp - 86400000).run().catch(() => console.warn("Counter cleanup deferred"))
   log(c.req, "submission.accepted", { type, reference })
   return c.json({ accepted: true, reference })
 })
@@ -502,9 +506,33 @@ api.get("/files/:key", async (c) => {
   // route, not in R2 keys served here.
   const key = decodeURIComponent(c.req.param("key"))
   if (!key || key.includes("..")) return c.json({ error: "Not found." }, 404)
-  const object = await c.env.SUMMIT_ASSETS.get(key)
+  const width = Number(c.req.query("width"))
+  const resize = [400, 800, 1440].includes(width) && c.env.IMAGES
+  const cache = resize ? await caches.open("summit-images-v1").catch(() => null) : null
+  const cacheKey = new Request(new URL("/api/v1/files/" + encodeURIComponent(key) + "?width=" + width, c.req.url))
+  if (resize) {
+    const cached = await cache?.match(cacheKey).catch(() => undefined)
+    if (cached) return cached
+  }
+  let object = await c.env.SUMMIT_ASSETS.get(key)
   if (!object) return c.json({ error: "Not found." }, 404)
   const headers = new Headers()
+  if (resize && object.size > 120000 && /^image\/(png|jpeg|webp|avif)$/.test(object.httpMetadata?.contentType ?? "")) {
+    try {
+      const output = await (c.env.IMAGES as ImagesBinding).input(object.body)
+        .transform({ width, fit: "scale-down" }).output({ format: "image/webp", quality: 82 })
+      const response = output.response()
+      const variant = new Response(response.body, {headers: {
+        "Content-Type": "image/webp", "Cache-Control": "public, max-age=31536000, immutable",
+      }})
+      await cache?.put(cacheKey, variant.clone()).catch(() => {})
+      return variant
+    } catch {
+      // Transformation can consume the original stream. Reopen it on fallback.
+      object = await c.env.SUMMIT_ASSETS.get(key)
+      if (!object) return c.json({error:"Not found."},404)
+    }
+  }
   object.writeHttpMetadata(headers)
   headers.set("etag", object.httpEtag)
   headers.set("Cache-Control", "public, max-age=31536000, immutable")
@@ -574,7 +602,7 @@ const getAssetsHandler = async (c: AppContext) => {
   })
   if (gate) return gate
   const { results } = await c.env.DB.prepare(
-    `SELECT * FROM assets ORDER BY uploadedAt DESC LIMIT 200`
+    `SELECT * FROM assets ORDER BY uploadedAt DESC, id`
   ).all<Record<string, unknown>>()
   return c.json(
     results.map((item) => ({
@@ -607,6 +635,7 @@ const deleteAssetHandler = async (c: AppContext) => {
   // references this key. Checks run before the R2 delete so a 409 leaves
   // both R2 and D1 untouched.
   const [
+    brandReference,
     cmsReference,
     bannerReference,
     regionalReference,
@@ -615,6 +644,7 @@ const deleteAssetHandler = async (c: AppContext) => {
     mediaFileReference,
     statementReference,
   ] = await Promise.all([
+    c.env.DB.prepare("SELECT id FROM siteSettings WHERE logoR2Key = ? OR faviconR2Key = ? LIMIT 1").bind(r2Key, r2Key).first(),
     c.env.DB.prepare("SELECT id FROM cmsEntries WHERE imageR2Key = ? LIMIT 1").bind(r2Key).first<{ id: string }>(),
     c.env.DB.prepare("SELECT id FROM homeBanners WHERE imageR2Key = ? LIMIT 1").bind(r2Key).first<{ id: string }>(),
     c.env.DB.prepare("SELECT id FROM regionalCountries WHERE imageR2Key = ? LIMIT 1").bind(r2Key).first<{ id: string }>(),
@@ -624,6 +654,7 @@ const deleteAssetHandler = async (c: AppContext) => {
     c.env.DB.prepare("SELECT id FROM statements WHERE fileR2Key = ? LIMIT 1").bind(r2Key).first<{ id: string }>(),
   ])
   if (
+    brandReference ||
     cmsReference ||
     bannerReference ||
     regionalReference ||
@@ -736,7 +767,8 @@ api.post("/mail/inbound", async (c) => {
   const timestamp = now()
   const id = newId()
   const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0, 50) : []
-  await c.env.DB.prepare(
+  const writes: D1PreparedStatement[] = []
+  writes.push(c.env.DB.prepare(
     `INSERT INTO mailMessages (id, direction, messageId, inReplyTo, "references", fromAddress, fromName, toAddresses, ccAddresses, subject, textBody, htmlBody, deliveryStatus, isRead, createdAt, updatedAt)
      VALUES (?, 'incoming', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', 0, ?, ?)`
   )
@@ -755,11 +787,11 @@ api.post("/mail/inbound", async (c) => {
       typeof body.receivedAt === "number" && Number.isFinite(body.receivedAt) ? body.receivedAt : timestamp,
       timestamp
     )
-    .run()
+    )
   for (const item of attachments) {
     if (!item || typeof item !== "object") continue
     const candidate = item as Record<string, unknown>
-    await c.env.DB.prepare(
+    writes.push(c.env.DB.prepare(
       "INSERT INTO mailAttachments (id, messageId, fileName, mimeType, byteSize, contentId, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)"
     )
       .bind(
@@ -771,8 +803,9 @@ api.post("/mail/inbound", async (c) => {
         str(candidate.contentId, 500) || null,
         timestamp
       )
-      .run()
+      )
   }
+  await c.env.DB.batch(writes)
   return c.json({ id, duplicate: false })
 })
 
@@ -807,6 +840,9 @@ api.post("/mail/delivery", async (c) => {
         .bind(candidate)
         .first<Record<string, unknown>>()
       if (message) break
+    }
+    if (!message && rawId) {
+      message = await c.env.DB.prepare("SELECT * FROM mailMessages WHERE id = (SELECT id FROM mailDispatches WHERE providerMessageId = ? LIMIT 1)").bind(rawId).first<Record<string, unknown>>()
     }
     if (!message || message.direction !== "outgoing") {
       results.push({ matched: false })
@@ -872,7 +908,7 @@ api.get("/admin/cms", async (c) => {
   const category = c.req.query("category") ?? ""
   if (!CMS_CATEGORIES.has(category)) return c.json({ error: "Unknown category." }, 400)
   const { results } = await c.env.DB.prepare(
-    `SELECT * FROM cmsEntries WHERE category = ? ORDER BY "order" ASC LIMIT 200`
+    `SELECT * FROM cmsEntries WHERE category = ? ORDER BY "order", id`
   )
     .bind(category)
     .all<Record<string, unknown>>()
@@ -901,6 +937,8 @@ api.post("/admin/cms/save", async (c) => {
     return c.json({ error: "Invalid entry." }, 400)
   }
   const timestamp = now()
+  const tooLong = CMS_TEXT_FIELDS.find(field => typeof body[field] === "string" && body[field].length > 5000)
+  if (tooLong) return c.json({ error: tooLong + " exceeds 5,000 characters. Shorten it before saving." }, 400)
   const values = CMS_TEXT_FIELDS.map((f) => str(body[f], 5000))
   const order = Number.isFinite(Number(body.order)) ? Number(body.order) : 0
   const status = body.status === "published" ? "published" : "draft"

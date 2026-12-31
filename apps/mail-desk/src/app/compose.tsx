@@ -25,6 +25,7 @@ export default function ComposeScreen() {
   const [bulk, setBulk] = useState(false)
   const [consent, setConsent] = useState(false)
   const [attachments, setAttachments] = useState<OutboundAttachment[]>([])
+  const [operationId] = useState(() => Date.now().toString(36) + Math.random().toString(36).slice(2))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -33,7 +34,11 @@ export default function ComposeScreen() {
     const picked = await DocumentPicker.getDocumentAsync({ type: inputTypes, multiple: true, copyToCacheDirectory: true })
     if (picked.canceled) return
     const next: OutboundAttachment[] = []
-    for (const asset of picked.assets.slice(0, 5 - attachments.length)) {
+    if (picked.assets.length + attachments.length > 5) return Alert.alert("Choose at most five files.")
+    let total = attachments.reduce((n, file) => n + file.byteSize, 0)
+    for (const asset of picked.assets) {
+      total += asset.size ?? new File(asset.uri).size
+      if (total > 3_000_000) return Alert.alert("Attachments must total 3 MB or less.")
       const contentBase64 = await new File(asset.uri).base64()
       next.push({ fileName: asset.name, mimeType: asset.mimeType || "application/octet-stream", byteSize: asset.size ?? Math.ceil(contentBase64.length * 0.75), contentBase64 })
     }
@@ -43,7 +48,7 @@ export default function ComposeScreen() {
   async function submit() {
     setBusy(true); setError("")
     try {
-      const result = await sendMail({ to, cc, bcc, subject, text: body, mode: bulk ? "bulk" : "single", consentConfirmed: consent, inReplyTo: params.inReplyTo, references: params.references, attachments })
+      const result = await sendMail({ operationId, to, cc, bcc, subject, text: body, mode: bulk ? "bulk" : "single", consentConfirmed: consent, inReplyTo: params.inReplyTo, references: params.references, attachments })
       const count = result.recipientCount ?? 1
       Alert.alert("Message queued", `Queued for ${count} recipient${count === 1 ? "" : "s"}. Delivery status will appear in Mail Desk.`, [{ text: "Done", onPress: () => router.back() }])
     } catch (cause) { setError(cause instanceof Error ? cause.message : "The message could not be sent.") }

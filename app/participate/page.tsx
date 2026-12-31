@@ -11,7 +11,7 @@ import { MailIcon } from "lucide-react"
 
 export default function ParticipatePage() {
   const settings = useApi("/settings")
-  const registrationOpen = settings?.registrationOpen !== false
+  const registrationOpen = settings?.registrationOpen === true
   return (
     <>
       <ManagedPageHero
@@ -28,7 +28,7 @@ export default function ParticipatePage() {
           <p>Venue · {event.venue}</p>
           <p>{settings?.languages ?? "English · French · Bengali interpretation"}</p>
         </div>
-        <RegisterForm enabled={registrationOpen} />
+        {settings === undefined ? <p role="status">Checking registration availability…</p> : <RegisterForm enabled={registrationOpen} />}
       </section>
       <section className="registration-fee section-shell" aria-labelledby="registration-fee-title">
         <div className="registration-fee-summary">

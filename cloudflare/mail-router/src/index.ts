@@ -73,7 +73,17 @@ async function archiveMessage(message: ForwardableEmailMessage, raw: ArrayBuffer
   // endpoints are posted in parallel and one failing must not cancel the other.
   const endpoints = [...new Set([env.CONVEX_MAIL_ENDPOINT, env.MAIL_ARCHIVE_ENDPOINT].filter((endpoint): endpoint is string => Boolean(endpoint)))]
   const results = await Promise.allSettled(
-    endpoints.map((endpoint) => postArchive(endpoint, payload, env.MAIL_INGEST_SECRET))
+    endpoints.map(async endpoint => {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await postArchive(endpoint, payload, env.MAIL_INGEST_SECRET)
+          return
+        } catch (error) {
+          if (attempt >= 2) throw error
+          await new Promise(resolve => setTimeout(resolve, 500 * 2 ** attempt))
+        }
+      }
+    })
   )
   const failures = results
     .map((result, index) => ({ result, endpoint: endpoints[index] }))

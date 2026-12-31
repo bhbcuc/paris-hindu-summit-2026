@@ -3643,7 +3643,7 @@ body small:not([data-preserve-compact]) {
   align-content: end;
   justify-items: start;
   background: linear-gradient(0deg, #081632 2%, #0b1f40d9 38%, #0a183422 95%),
-    url("/images/paris-night.png") center / cover;
+    url("/images/paris-night.webp") center / cover;
 }
 .summit-update::before,
 .summit-update::after { content: none; }

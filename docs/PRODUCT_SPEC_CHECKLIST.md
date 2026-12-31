@@ -64,9 +64,8 @@ authority on delivered product behaviour.
   `MAIL_INGEST_SECRET` value must be set in both backends — verify with a
   test email landing in the D1 Mail Desk.
 - Known issues and open items on this branch:
-  - R2 image optimizer fix in progress. The Cloudflare Images optimizer wiring in
-    `vite.config.ts` is not yet settled; verify rendering and dimensions of managed
-    R2 images before a production Cloudflare release.
+  - The public image route now supports cached WebP variants for large R2
+    images and falls back to original files when transformation fails.
   - `/privacy` and `/terms` render empty. The `legal` content category has 0 rows
     in the D1 store, so both routes have nothing to render. This needs an
     authenticated Admin content write, not a seed or fixture script.
@@ -396,3 +395,21 @@ Never make these editable as plain content:
 - [x] Hero countdown digits, separators, labels, live indicator, and date row fit without clipping at 320px and 360px compact-phone widths.
 - [x] Visitor-facing placeholder sweep completed; empty states are neutral and operational “coming soon” messages remain intentionally tied to availability settings.
 - [ ] Content approval, legal/privacy approval, analytics/consent decision, and launch checklist.
+
+
+## Reliability review, 31 December 2026
+
+- [x] Admin saves preserve portrait selections, reject oversized copy, check
+  settings revisions and block deletion or renaming of linked records.
+- [x] Registration checks current availability. New submission IDs double as
+  references. The inbox includes attendance, subject and message, with CSV
+  export across pages.
+- [x] Mail sends reserve recipient allowance before dispatch. Retrying an
+  unchanged draft uses the same operation key. Check provider history for
+  ambiguous responses before starting a fresh draft. Bulk mail includes a
+  sender copy in the 50-address request limit.
+- [x] Public reads share requests. Programme, media and chart lists each
+  use at most two queries. Mail lists load summaries with separate details.
+- [x] Run `bun run check` and `bun run build:vinext` from the root. In the
+  router run `bun test.mjs` and `bun run wrangler deploy --dry-run`. Check
+  Expo separately with lint, TypeScript and exports for both platforms.

@@ -268,12 +268,14 @@ admin.get("/submissions", async (c) => {
   const blocked = await gate(c, true)
   if (blocked) return blocked
   const { results } = await c.env.DB.prepare(
-    "SELECT * FROM submissions ORDER BY createdAt DESC LIMIT 200"
-  ).all<Record<string, unknown>>()
+    "SELECT * FROM submissions ORDER BY createdAt DESC, id LIMIT 200 OFFSET ?"
+  ).bind(Math.max(0, Number(c.req.query("offset")) || 0)).all<Record<string, unknown>>()
   return c.json(
     results.map((item) => ({
       _id: item.id,
       _creationTime: item.createdAt,
+      reference: String(item.id).startsWith("PHS-") ? item.id : "",
+      attendingAs: item.attendingAs,
       type: item.type,
       firstName: item.firstName,
       lastName: item.lastName,
@@ -471,7 +473,10 @@ admin.post("/media/sections/save", async (c) => {
   const timestamp = now()
   const order = Number.isFinite(Number(body.order)) ? Number(body.order) : 0
   const status = body.status === "published" ? "published" : "draft"
-  if (conflict && conflict.id === id) {
+  if (!slug) return err("Enter a slug.")
+  if (await c.env.DB.prepare("SELECT id FROM mediaSections WHERE slug = ? AND id != ? LIMIT 1").bind(slug, id).first()) return err("This slug is already used.", 409)
+  if (await c.env.DB.prepare("SELECT id FROM mediaItems WHERE sectionSlug = (SELECT slug FROM mediaSections WHERE id = ? AND slug != ?) LIMIT 1").bind(id, slug).first()) return err("Move linked entries before renaming this slug.", 409)
+  if (await c.env.DB.prepare("SELECT id FROM mediaSections WHERE id = ?").bind(id).first()) {
     await c.env.DB.prepare(
       `UPDATE mediaSections SET slug = ?, name = ?, description = ?, "order" = ?, status = ?, updatedAt = ? WHERE id = ?`
     )
@@ -773,6 +778,9 @@ admin.post("/programme/days/save", async (c) => {
     order: Number.isFinite(Number(body.order)) ? Number(body.order) : 0,
     status,
   }
+  if (!fields.slug) return err("Enter a slug.")
+  if (await c.env.DB.prepare("SELECT id FROM programmeDays WHERE slug = ? AND id != ? LIMIT 1").bind(fields.slug, id).first()) return err("This slug is already used.", 409)
+  if (await c.env.DB.prepare("SELECT id FROM programmeSessions WHERE daySlug = (SELECT slug FROM programmeDays WHERE id = ? AND slug != ?) LIMIT 1").bind(id, fields.slug).first()) return err("Move linked entries before renaming this slug.", 409)
   const existing = await c.env.DB.prepare("SELECT id FROM programmeDays WHERE id = ?").bind(id).first<{ id: string }>()
   if (existing) {
     await c.env.DB.prepare(
@@ -808,6 +816,7 @@ admin.post("/programme/sessions/save", async (c) => {
     order: Number.isFinite(Number(body.order)) ? Number(body.order) : 0,
     status,
   }
+  if (!await c.env.DB.prepare("SELECT id FROM programmeDays WHERE slug = ?").bind(fields.daySlug).first()) return err("Choose an existing parent.")
   const existing = await c.env.DB.prepare("SELECT id FROM programmeSessions WHERE id = ?").bind(id).first<{ id: string }>()
   if (existing) {
     await c.env.DB.prepare(
@@ -842,6 +851,7 @@ admin.delete("/programme/days/:id", async (c) => {
   const blocked = await gate(c, false)
   if (blocked) return blocked
   const row = await c.env.DB.prepare("SELECT id, tabLabel FROM programmeDays WHERE id = ?").bind(c.req.param("id")).first<{ id: string; tabLabel: string }>()
+  if (row && await c.env.DB.prepare("SELECT id FROM programmeSessions WHERE daySlug = (SELECT slug FROM programmeDays WHERE id = ?) LIMIT 1").bind(row.id).first()) return err("Move linked entries before deleting.", 409)
   if (row) await c.env.DB.prepare("DELETE FROM programmeDays WHERE id = ?").bind(row.id).run()
   await audit(c, { action: "delete", entityType: "programmeDay", entityId: c.req.param("id"), summary: `Deleted ${row?.tabLabel ?? "day"}` })
   return c.json(null)
@@ -887,6 +897,9 @@ admin.post("/charts/series/save", async (c) => {
     order: Number.isFinite(Number(body.order)) ? Number(body.order) : 0,
     status: body.status === "published" ? "published" : "draft",
   }
+  if (!fields.slug) return err("Enter a slug.")
+  if (await c.env.DB.prepare("SELECT id FROM chartSeries WHERE slug = ? AND id != ? LIMIT 1").bind(fields.slug, id).first()) return err("This slug is already used.", 409)
+  if (await c.env.DB.prepare("SELECT id FROM chartPoints WHERE seriesSlug = (SELECT slug FROM chartSeries WHERE id = ? AND slug != ?) LIMIT 1").bind(id, fields.slug).first()) return err("Move linked entries before renaming this slug.", 409)
   const existing = await c.env.DB.prepare("SELECT id FROM chartSeries WHERE id = ?").bind(id).first<{ id: string }>()
   if (existing) {
     await c.env.DB.prepare(`UPDATE chartSeries SET slug = ?, title = ?, eyebrow = ?, description = ?, sourceLabel = ?, sourceUrl = ?, unit = ?, "order" = ?, status = ?, updatedAt = ? WHERE id = ?`)
@@ -912,6 +925,7 @@ admin.post("/charts/points/save", async (c) => {
     seriesSlug: str(body.seriesSlug, 120), label: str(body.label, 300), sublabel: str(body.sublabel, 300),
     value, order: Number.isFinite(Number(body.order)) ? Number(body.order) : 0,
   }
+  if (!await c.env.DB.prepare("SELECT id FROM chartSeries WHERE slug = ?").bind(fields.seriesSlug).first()) return err("Choose an existing parent.")
   const existing = await c.env.DB.prepare("SELECT id FROM chartPoints WHERE id = ?").bind(id).first<{ id: string }>()
   if (existing) {
     await c.env.DB.prepare(`UPDATE chartPoints SET seriesSlug = ?, label = ?, sublabel = ?, value = ?, "order" = ?, updatedAt = ? WHERE id = ?`)
@@ -928,6 +942,7 @@ admin.delete("/charts/series/:id", async (c) => {
   const blocked = await gate(c, false)
   if (blocked) return blocked
   const row = await c.env.DB.prepare("SELECT id, title FROM chartSeries WHERE id = ?").bind(c.req.param("id")).first<{ id: string; title: string }>()
+  if (row && await c.env.DB.prepare("SELECT id FROM chartPoints WHERE seriesSlug = (SELECT slug FROM chartSeries WHERE id = ?) LIMIT 1").bind(row.id).first()) return err("Move linked entries before deleting.", 409)
   if (row) await c.env.DB.prepare("DELETE FROM chartSeries WHERE id = ?").bind(row.id).run()
   await audit(c, { action: "delete", entityType: "chartSeries", entityId: c.req.param("id"), summary: `Deleted ${row?.title ?? "series"}` })
   return c.json(null)
@@ -1071,17 +1086,19 @@ admin.post("/settings/save", async (c) => {
   if (blocked) return blocked
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   if (!body) return err("Invalid request.", 400)
-  const timestamp = now()
-  const logoR2Key = str(body.logoStorageId, 200) || null
-  const faviconR2Key = str(body.faviconStorageId, 200) || null
-  const values = SETTINGS_COLUMNS.map((col) =>
-    SETTINGS_BOOL.has(col) ? asBool(body[col]) : str(body[col], 8000)
-  )
-  const existing = await c.env.DB.prepare("SELECT id FROM siteSettings WHERE key = 'primary'").first<{ id: string }>()
+  const timestamp = Math.max(now(), (Number(body.revision) || 0) + 1)
+  const existing = await c.env.DB.prepare("SELECT * FROM siteSettings WHERE key = 'primary'").first<Record<string, unknown>>()
+  const logoR2Key = "logoStorageId" in body ? str(body.logoStorageId, 200) || null : existing?.logoR2Key ?? null
+  const faviconR2Key = "faviconStorageId" in body ? str(body.faviconStorageId, 200) || null : existing?.faviconR2Key ?? null
+  const values = SETTINGS_COLUMNS.map(col => {
+    if (existing && !(col in body)) return existing[col]
+    return SETTINGS_BOOL.has(col) ? asBool(body[col]) : str(body[col], 8000)
+  })
   if (existing) {
     const sets = [...SETTINGS_COLUMNS.map((col) => `${col} = ?`), "logoR2Key = ?", "faviconR2Key = ?", "updatedAt = ?"].join(", ")
-    await c.env.DB.prepare(`UPDATE siteSettings SET ${sets} WHERE id = ?`)
-      .bind(...values, logoR2Key, faviconR2Key, timestamp, existing.id).run()
+    const changed = await c.env.DB.prepare(`UPDATE siteSettings SET ${sets} WHERE id = ? AND updatedAt = ? RETURNING id`)
+      .bind(...values, logoR2Key, faviconR2Key, timestamp, existing.id, body.revision ?? null).first()
+    if (!changed) return err("Settings have changed. Copy your edits and reload before saving again.", 409)
   } else {
     const cols = ["id", "key", ...SETTINGS_COLUMNS, "logoR2Key", "faviconR2Key", "updatedAt"].join(", ")
     const placeholders = [...SETTINGS_COLUMNS.map(() => "?"), "?", "?", "?"].join(", ")
@@ -1089,7 +1106,7 @@ admin.post("/settings/save", async (c) => {
       .bind(newId(), ...values, logoR2Key, faviconR2Key, timestamp).run()
   }
   await audit(c, { action: "save", entityType: "siteSettings", entityId: "primary", summary: "Updated global site settings" })
-  return c.json(null)
+  return c.json({ revision: String(timestamp) })
 })
 
 // --- Mail desk (mirror convex/mail; sending via Resend HTTP, not SMTP) ---
@@ -1103,17 +1120,26 @@ admin.get("/mail/access", async (c) => {
 admin.get("/mail/messages", async (c) => {
   const blocked = await gate(c, true)
   if (blocked) return blocked
-  const limit = Math.min(Math.max(Number(c.req.query("limit") ?? 100), 1), 200)
-  const { results } = await c.env.DB.prepare(
-    "SELECT * FROM mailMessages ORDER BY createdAt DESC LIMIT ?"
-  )
-    .bind(limit)
-    .all<Record<string, unknown>>()
-  const withAttachments = await Promise.all(
-    results.map(async (item) => {
-      const attachments = await c.env.DB.prepare("SELECT * FROM mailAttachments WHERE messageId = ?")
-        .bind(item.id)
-        .all<Record<string, unknown>>()
+  const limit = Math.min(Math.max(Number(c.req.query("limit")) || 100, 1), 200)
+  const id = c.req.query("id")
+  const summary = !id && c.req.query("summary") === "1"
+  const search = (c.req.query("search") ?? "").trim().toLowerCase()
+  const before = c.req.query("before") || null
+  const columns = summary
+    ? "id, direction, messageId, fromAddress, fromName, toAddresses, ccAddresses, bccAddresses, subject, substr(textBody,1,180) AS textBody, '' AS htmlBody, deliveryStatus, isRead, createdAt, updatedAt"
+    : "*"
+  const query = id
+    ? c.env.DB.prepare("SELECT * FROM mailMessages WHERE id = ?").bind(id)
+    : c.env.DB.prepare(`SELECT ${columns} FROM mailMessages
+        WHERE (? IS NULL OR (createdAt,id) < (SELECT createdAt,id FROM mailMessages WHERE id = ?))
+        AND (? = '' OR instr(lower(fromAddress || ' ' || fromName || ' ' || toAddresses || ' ' || ccAddresses || ' ' || coalesce(bccAddresses,'') || ' ' || subject || ' ' || textBody), ?) > 0)
+        ORDER BY createdAt DESC, id DESC LIMIT ?`).bind(before, before, search, search, limit)
+  const { results } = await query.all<Record<string, unknown>>()
+  const files = summary || !results.length ? [] : (await c.env.DB.prepare(
+    "SELECT * FROM mailAttachments WHERE messageId IN (SELECT value FROM json_each(?))"
+  ).bind(JSON.stringify(results.map(row => row.id))).all<Record<string, unknown>>()).results
+  const withAttachments = results.map(item => {
+      const attachments = files.filter(file => file.messageId === item.id)
       return {
         _id: item.id,
         _creationTime: item.createdAt,
@@ -1138,7 +1164,7 @@ admin.get("/mail/messages", async (c) => {
         providerResponse: item.providerResponse,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
-        attachments: attachments.results.map((a) => ({
+        attachments: attachments.map((a) => ({
           _id: a.id,
           fileName: a.fileName,
           mimeType: a.mimeType,
@@ -1147,7 +1173,6 @@ admin.get("/mail/messages", async (c) => {
         })),
       }
     })
-  )
   return c.json(withAttachments)
 })
 
@@ -1159,7 +1184,7 @@ admin.get("/mail/allowance", async (c) => {
   const startOfDay = new Date()
   startOfDay.setUTCHours(0, 0, 0, 0)
   const sent = await c.env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM mailDispatches WHERE createdAt >= ?"
+    "SELECT COALESCE(SUM(recipientCount),0) AS n FROM mailDispatches WHERE createdAt >= ?"
   )
     .bind(startOfDay.getTime())
     .first<{ n: number }>()
@@ -1289,24 +1314,20 @@ admin.post("/mail/send", async (c) => {
   }
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   if (!body) return err("Invalid request.", 400)
-  const parseList = (value: unknown, cap: number) =>
-    (Array.isArray(value)
-      ? value.filter((a): a is string => typeof a === "string").join(",")
-      : typeof value === "string"
-        ? value
-        : ""
-    )
-      .split(/[;,\n]/)
-      .map((a) => a.trim())
-      .filter((a) => EMAIL_PATTERN.test(a))
-      .slice(0, cap)
-  const to = parseList(body.to, 300)
-  const cc = parseList(body.cc, 50)
+  const parseList = (value: unknown) =>
+    (Array.isArray(value) ? value.join(",") : String(value ?? ""))
+      .split(/[;,\n]/).map(a => a.trim().toLowerCase()).filter(Boolean)
+  const to = parseList(body.to)
+  const cc = parseList(body.cc)
+  const singleBcc = parseList(body.bcc)
   const mode = body.mode === "bulk" ? "bulk" : "single"
-  // Single messages accept Bcc (Convex-era parity); bulk mode puts the whole
-  // list in Bcc itself, so an explicit list is ignored there.
-  const singleBcc = mode === "bulk" ? [] : parseList(body.bcc, 50)
-  const recipientTotal = to.length + singleBcc.length
+  if (mode === "bulk" && (singleBcc.length || cc.length)) return err("Remove CC and BCC for bulk mail.")
+  const addresses = [...to, ...cc, ...singleBcc]
+  if (addresses.some(a => !EMAIL_PATTERN.test(a))) return err("Correct invalid recipient addresses before sending.")
+  if (new Set(addresses).size !== addresses.length) return err("Remove duplicate recipients.")
+  const recipientTotal = addresses.length + (mode === "bulk" ? 1 : 0)
+  if (recipientTotal > 50) return err("Split this mailing into groups of at most 50 addresses including the sender copy for bulk mail.")
+  if (String(body.subject ?? "").length > 500 || String(body.text ?? "").length > 100000) return err("Subject or message is too long.")
   const subject = str(body.subject, 500)
   const text = str(body.text, 100_000)
   if (to.length === 0) return err("Add at least one valid recipient.", 400)
@@ -1315,44 +1336,37 @@ admin.post("/mail/send", async (c) => {
   if (mode === "bulk" && !body.consentConfirmed) {
     return err("Confirm the recipient list before sending a bulk message.", 400)
   }
-  const attachmentInputs = (Array.isArray(body.attachments) ? body.attachments : []).slice(0, 10)
+  const attachmentInputs = Array.isArray(body.attachments) ? body.attachments : []
+  if (attachmentInputs.length > 5) return err("Attach at most five files.")
   const attachments: Array<{ filename: string; content: string }> = []
   let attachmentBytes = 0
   for (const item of attachmentInputs) {
-    if (!item || typeof item !== "object") continue
+    if (!item || typeof item !== "object") return err("Invalid attachment.")
     const candidate = item as Record<string, unknown>
     if (typeof candidate.contentBase64 === "string" && candidate.contentBase64) {
       const filename = str(candidate.fileName, 200) || "attachment"
-      const bytes = Uint8Array.from(atob(candidate.contentBase64), (ch) => ch.charCodeAt(0))
-      attachmentBytes += bytes.length
-      if (bytes.length > 20_000_000 || attachmentBytes > 10_000_000) {
-        return err(`Attachment ${filename.slice(0, 80)} is too large.`, 400)
-      }
-      let binary = ""
-      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
-      // eslint-disable-next-line no-undef
-      attachments.push({ filename, content: btoa(binary) })
+      const encoded = candidate.contentBase64
+      if (encoded.length > 4000000) return err("Attachments must total 3 MB or less.")
+      try { attachmentBytes += atob(encoded).length } catch { return err("Invalid attachment data.") }
+      if (attachmentBytes > 3000000) return err("Attachments must total 3 MB or less.")
+      attachments.push({ filename, content: encoded })
       continue
     }
-    const row = typeof candidate.storageId === "string"
-      ? await c.env.DB.prepare("SELECT * FROM assets WHERE r2Key = ?").bind(candidate.storageId).first<Record<string, unknown>>()
-      : null
-    if (!row) continue
-    if ((row.byteSize as number) > 20_000_000) {
-      return err(`Attachment ${(row.fileName as string).slice(0, 80)} is larger than 20 MB.`, 400)
-    }
-    const object = await c.env.SUMMIT_ASSETS.get(row.r2Key as string)
-    if (!object) continue
-    const buffer = await object.arrayBuffer()
-    let binary = ""
-    const bytes = new Uint8Array(buffer)
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
-    // eslint-disable-next-line no-undef
-    attachments.push({ filename: row.fileName as string, content: btoa(binary) })
+    if (typeof candidate.storageId !== "string") return err("Missing attachment.")
+    const row = await c.env.DB.prepare("SELECT fileName FROM assets WHERE r2Key = ?").bind(candidate.storageId).first<{ fileName: string }>()
+    if (!row) return err("Attachment is no longer available.")
+    const object = await c.env.SUMMIT_ASSETS.get(candidate.storageId)
+    if (!object) return err("Could not read the attachment.")
+    attachmentBytes += object.size
+    if (attachmentBytes > 3000000) return err("Attachments must total 3 MB or less.")
+    const bytes = new Uint8Array(await object.arrayBuffer())
+    let content = ""
+    for (let i = 0; i < bytes.length; i += 24576) content += btoa(String.fromCharCode(...bytes.subarray(i, i + 24576)))
+    attachments.push({ filename: row.fileName, content })
   }
   const fromAddress = str(body.fromAddress, 320) || "info@parishindusummit.org"
   const timestamp = now()
-  const messageId = `<${newId().replaceAll("-", "")}.${timestamp}@parishindusummit.org>`
+
   const toAddresses = mode === "bulk" ? [] : to
   const bccAddresses = mode === "bulk" ? to : singleBcc
   const inReplyTo = str(body.inReplyTo, 1000) || null
@@ -1364,60 +1378,64 @@ admin.post("/mail/send", async (c) => {
     bcc: mode === "bulk" ? to : singleBcc.length > 0 ? singleBcc : undefined,
     subject,
     text,
+    headers: {
+      ...(inReplyTo ? { "In-Reply-To": inReplyTo } : {}),
+      ...(references ? { References: references } : {}),
+    },
     attachments: attachments.map((a) => ({ content: a.content, filename: a.filename })),
+  }
+  // A stable operation key makes retries safe even if the first response was lost.
+  const nonce = str(body.operationId, 100) || String(Math.floor(timestamp / 300000))
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([actorEmail, nonce, payload])))
+  const id = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("")
+  const messageId = `<${id}@parishindusummit.org>`
+  const midnight = new Date(timestamp).setUTCHours(0,0,0,0)
+  const reserved = await c.env.DB.prepare(
+    `INSERT OR IGNORE INTO mailDispatches (id, providerMessageId, recipientCount, createdAt)
+     SELECT ?, 'pending', ?, ? WHERE
+     (SELECT COALESCE(SUM(recipientCount),0) FROM mailDispatches WHERE createdAt >= ?) + ? <= ? RETURNING id`
+  ).bind(id, recipientTotal, timestamp, midnight, recipientTotal, DAILY_SEND_LIMIT).first()
+  if (!reserved) {
+    const previous = await c.env.DB.prepare("SELECT providerMessageId, createdAt FROM mailDispatches WHERE id = ?").bind(id).first<{providerMessageId:string; createdAt:number}>()
+    if (!previous) return err("Daily sending limit reached.", 429)
+    if (previous.providerMessageId !== "pending") return c.json({ messageId, providerMessageId: previous.providerMessageId, recipientCount: recipientTotal, status: "queued" })
+    if (timestamp - previous.createdAt < 30000 || timestamp - previous.createdAt >= 23*3600000) return err("Delivery is unconfirmed. Check provider history before retrying.", 409)
   }
   let providerMessageId = ""
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { authorization: `Bearer ${resendKey}`, "content-type": "application/json" },
+      headers: { authorization: `Bearer ${resendKey}`, "content-type": "application/json", "Idempotency-Key": id },
       body: JSON.stringify(payload),
     })
     if (!response.ok) {
-      const detail = await response.text()
-      throw new Error(`Resend rejected the message (${response.status}): ${detail.slice(0, 200)}`)
+      if (response.status >= 400 && response.status < 500 && ![408,409].includes(response.status)) {
+        await c.env.DB.prepare("DELETE FROM mailDispatches WHERE id = ? AND providerMessageId = 'pending'").bind(id).run()
+        return err("Mail provider rejected the request (" + response.status + "). Check the recipient list and attachments.", 502)
+      }
+      throw new Error("Uncertain delivery")
     }
-    const result = (await response.json()) as { id?: string }
-    providerMessageId = result.id ?? ""
-  } catch (error) {
-    await c.env.DB.prepare(
-      `INSERT INTO mailMessages (id, direction, messageId, inReplyTo, "references", fromAddress, fromName, toAddresses, ccAddresses, bccAddresses, subject, textBody, deliveryStatus, isRead, sentByEmail, providerResponse, createdAt, updatedAt)
-       VALUES (?, 'outgoing', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'failed', 1, ?, ?, ?, ?)`
-    )
-      .bind(newId(), messageId, inReplyTo, references, fromAddress, SENDER_NAME, JSON.stringify(toAddresses), JSON.stringify(cc), JSON.stringify(bccAddresses), subject, text, actorEmail, error instanceof Error ? error.message.slice(0, 500) : "send failed", timestamp, timestamp)
-      .run()
-    return err(error instanceof Error ? error.message : "The message could not be sent.", 502)
+    const result = await response.json() as { id?: string }
+    if (!result.id) throw new Error("Missing receipt")
+    providerMessageId = result.id
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        `INSERT OR IGNORE INTO mailMessages (id, direction, messageId, inReplyTo, "references", fromAddress, fromName, toAddresses, ccAddresses, bccAddresses, subject, textBody, deliveryStatus, isRead, sentByEmail, providerResponse, createdAt, updatedAt)
+         VALUES (?, 'outgoing', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', 1, ?, ?, ?, ?)`
+      ).bind(id, messageId, inReplyTo, references, fromAddress, SENDER_NAME, JSON.stringify(toAddresses), JSON.stringify(cc), JSON.stringify(bccAddresses), subject, text, actorEmail, `resend:${providerMessageId}`, timestamp, timestamp),
+      c.env.DB.prepare("UPDATE mailDispatches SET providerMessageId = ? WHERE id = ?").bind(providerMessageId,id),
+    ])
+  } catch {
+    return err("Delivery is unconfirmed. Check provider history before retrying this draft.", 502)
   }
-  await c.env.DB.prepare(
-    `INSERT INTO mailMessages (id, direction, messageId, inReplyTo, "references", fromAddress, fromName, toAddresses, ccAddresses, bccAddresses, subject, textBody, deliveryStatus, isRead, sentByEmail, providerResponse, createdAt, updatedAt)
-     VALUES (?, 'outgoing', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', 1, ?, ?, ?, ?)`
-  )
-    .bind(newId(), messageId, inReplyTo, references, fromAddress, SENDER_NAME, JSON.stringify(toAddresses), JSON.stringify(cc), JSON.stringify(bccAddresses), subject, text, actorEmail, `resend:${providerMessageId}`, timestamp, timestamp)
-    .run()
-  const startOfDay = new Date()
-  startOfDay.setUTCHours(0, 0, 0, 0)
-  const dayCount = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM mailDispatches WHERE createdAt >= ?")
-    .bind(startOfDay.getTime())
-    .first<{ n: number }>()
-  if ((dayCount?.n ?? 0) + recipientTotal > DAILY_SEND_LIMIT) {
-    return err("Daily sending limit reached. Contact the platform administrator to raise it.", 429)
+  const followUp = async () => {
+    await audit(c, { action: "send", entityType: "mailMessage", entityId: messageId, summary: `Sent “${subject.slice(0,120)}” to ${recipientTotal} recipient(s)` })
+    await c.env.DB.batch(to.map(address => c.env.DB.prepare(
+      "INSERT OR IGNORE INTO mailContacts (id,name,email,organization,notes,createdAt,updatedAt) SELECT ?,?,?,'','',?,? WHERE NOT EXISTS (SELECT 1 FROM mailContacts WHERE email = ?)"
+    ).bind(newId(), address.split("@")[0], address, timestamp, timestamp, address)))
   }
-  await c.env.DB.prepare("INSERT INTO mailDispatches (id, providerMessageId, recipientCount, createdAt) VALUES (?, ?, ?, ?)")
-    .bind(newId(), providerMessageId, recipientTotal, timestamp)
-    .run()
-  for (const address of to) {
-    const contact = await c.env.DB.prepare("SELECT id FROM mailContacts WHERE email = ?").bind(address).first<{ id: string }>()
-    if (contact) continue
-    await c.env.DB.prepare("INSERT INTO mailContacts (id, name, email, organization, notes, createdAt, updatedAt) VALUES (?, ?, ?, '', '', ?, ?)")
-      .bind(newId(), address.split("@")[0] ?? address, address, timestamp, timestamp)
-      .run()
-  }
-  await audit(c, {
-    action: "send",
-    entityType: "mailMessage",
-    entityId: messageId,
-    summary: `Sent “${subject.slice(0, 120)}” to ${recipientTotal} recipient(s)`,
-  })
+  const work = followUp().catch(() => console.warn("Mail contact or audit update failed", id))
+  try { c.executionCtx.waitUntil(work) } catch { await work }
   return c.json({ messageId, providerMessageId, recipientCount: recipientTotal, status: "queued" })
 })
 

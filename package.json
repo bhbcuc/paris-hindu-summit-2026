@@ -11,6 +11,8 @@
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "test:admin-contracts": "bun scripts/admin-record-regression.mjs && bun scripts/admin-select-regression.mjs && bun scripts/payment-removal-regression.mjs",
+    "test:workflows": "bun scripts/workflow-regression.mjs && bun scripts/speaker-portrait-regression.mjs && bun scripts/organization-compat-regression.mjs",
+    "check": "bun run typecheck && bun run lint && bun run test:admin-contracts && bun run test:d1-tools && bun run test:workflows",
     "test:d1-tools": "bun scripts/d1-target-regression.mjs",
     "convex:dev": "node scripts/convex-key.mjs development dev",
     "convex:dev:once": "node scripts/convex-key.mjs development dev --once",

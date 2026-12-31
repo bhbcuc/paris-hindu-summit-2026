@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react"
+import { useFocusEffect } from "expo-router"
+import { useCallback, useState } from "react"
 
 import { authClient } from "@/lib/auth-client"
 import { API_URL } from "@/lib/config"
@@ -79,22 +80,23 @@ export async function apiFetch<T>(path: string, init?: { method?: string; body?:
 }
 
 export function useMailApi<T>(path: string) {
-  const [data, setData] = useState<T | undefined>(undefined)
+  const [state, setState] = useState<{path:string; data?:T; error?:string}>()
   const [nonce, setNonce] = useState(0)
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
+    void nonce // Manual refresh also restarts the focused request.
     let cancelled = false
     apiFetch<T>(path).then(
       (payload) => {
-        if (!cancelled) setData(payload)
+        if (!cancelled) setState({path,data:payload})
       },
       (error: unknown) => {
-        if (!cancelled) console.warn(`Mail API ${path} failed:`, error instanceof Error ? error.message : error)
+        if (!cancelled) setState({path,error:error instanceof Error ? error.message : "Unable to load mail."})
       }
     )
     return () => {
       cancelled = true
     }
-  }, [path, nonce])
+  }, [path, nonce]))
   const refresh = useCallback(() => setNonce((current) => current + 1), [])
-  return { data, refresh }
+  return { data: state?.path === path ? state.data : undefined, error: state?.path === path ? state.error : undefined, refresh }
 }

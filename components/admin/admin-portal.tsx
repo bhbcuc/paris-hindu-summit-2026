@@ -1,7 +1,7 @@
 "use client"
 /* eslint-disable @typescript-eslint/no-explicit-any, react-hooks/set-state-in-effect, @next/next/no-img-element */
 
-import { apiAdminDelete, apiAdminPost, mutateAdminApi, useAdminApi, useApi } from "@/lib/api"
+import { type AdminSubmission, apiAdminDelete, apiAdminPost, mutateAdminApi, useAdminApi, useApi } from "@/lib/api"
 import {
   ArchiveIcon,
   BarChart3Icon,
@@ -202,7 +202,7 @@ function AuthGate() {
       <main className="admin-auth">
         <section className="admin-auth-note">
           <div className="admin-seal"><ShieldCheckIcon /></div>
-          <p className="admin-kicker">Protected workspace · 2026</p>
+          <p className="admin-kicker">Protected workspace · 2027</p>
           <h1>The public record starts behind this door.</h1>
           <p>
             Edit the summit, receive enquiries, publish regional briefings, and
@@ -311,7 +311,7 @@ function Workspace({ admin }: { admin: { name: string; email: string; role: Admi
       <aside className="admin-rail">
         <div className="admin-wordmark">
           <span>PA</span>
-          <div><b>Page studio</b><small>Paris · 2026</small></div>
+          <div><b>Page studio</b><small>Paris · 2027</small></div>
         </div>
         <nav className="admin-primary-nav" aria-label="Admin workspace">
           {!mailOnly && <p>Website</p>}
@@ -1009,12 +1009,13 @@ function Dashboard() {
 function SettingsPanel({ compact = false, focus, publishSignal = 0, onSaved }: { compact?:boolean; focus?:"home"; publishSignal?:number; onSaved?:()=>void }) {
   const settings = useApi("/settings")
   const assets = useAdminApi('/assets')
-  const save = (args: any) => apiAdminPost('/settings/save', args)
+  const save = useCallback((args: any) => apiAdminPost<{revision:string}>('/settings/save', args), [])
   const [draft, setDraft] = useState<Record<string, string | boolean | string | undefined> | null>(null)
   const [assetBusy, setAssetBusy] = useState<"logoStorageId" | "faviconStorageId" | null>(null)
   const lastPublishSignal = useRef(0)
   useEffect(() => {
-    if (!settings) return
+    if (settings === undefined) return
+    if (settings === null) { setDraft({}); return }
     const { logoUrl: _logoUrl, faviconUrl: _faviconUrl, ...editable } = settings
     void _logoUrl
     void _faviconUrl
@@ -1042,7 +1043,8 @@ function SettingsPanel({ compact = false, focus, publishSignal = 0, onSaved }: {
   const publish = useCallback(async () => {
     if (!draft) return
     try {
-      await save(draft as Parameters<typeof save>[0])
+      const result = await save({ ...draft, logoStorageId: draft.logoStorageId ?? null, faviconStorageId: draft.faviconStorageId ?? null })
+      setDraft(current => current && ({ ...current, revision: result.revision }))
       toast.success("Page changes published.")
       onSaved?.()
     } catch (error) {
@@ -1557,7 +1559,7 @@ async function uploadAdminAsset({
     throw new Error(detail?.error ?? "The file could not be uploaded.")
   }
   const result = await response.json() as { storageId:string }
-  mutateAdminApi()
+  mutateAdminApi("/assets")
   return result.storageId
 }
 
@@ -1573,8 +1575,12 @@ function PeopleEditor({ mode }: { mode:"speaker" | "team" | "advisory" }) {
   const [uploading, setUploading] = useState(false)
   const existing = entries?.find((entry) => entry._id === selected)
   const portraits = assets?.filter((asset) => asset.mimeType.startsWith("image/"))
+  const loadedPerson = useRef("")
   useEffect(() => { setSelected("new") }, [category])
   useEffect(() => {
+    const key = category + "/" + selected
+    if (loadedPerson.current === key || (selected !== "new" && !existing)) return
+    loadedPerson.current = key
     if (existing) {
       const { _id, category: _category, imageStorageId:image, imageUrl: _url, ...fields } = existing
       void _id; void _category; void _url
@@ -1602,7 +1608,7 @@ function PeopleEditor({ mode }: { mode:"speaker" | "team" | "advisory" }) {
         <Field label="Name" value={draft.title} onValueChange={(value) => update("title", value)} />
         <Field label="Short intro shown below the name" value={draft.role} onValueChange={(value) => update("role", value)} />
         {category === "speaker" && <Field label="Country" value={draft.country} onValueChange={(value) => update("country", value)} />}
-        <Field label="Full biography (leave blank to show no biography)" multiline value={draft.body} onValueChange={(value) => update("body", value)} />
+        <Field label={`Full biography (${draft.body.length}/5000)`} multiline value={draft.body} onValueChange={(value) => update("body", value)} />
         <label className="admin-field"><span>Profile picture</span><select value={imageStorageId ?? ""} onChange={(event) => setImageStorageId((event.target.value || undefined) as string | undefined)}><option value="">No picture selected</option>{portraits?.map((asset) => <option key={asset._id} value={asset.storageId}>{asset.fileName}</option>)}</select></label>
         <AdminFileUpload
           accept="image/jpeg,image/png,image/webp,image/avif"
@@ -1613,7 +1619,9 @@ function PeopleEditor({ mode }: { mode:"speaker" | "team" | "advisory" }) {
             if (!file.type.startsWith("image/")) throw new Error("Choose an image file.")
             setUploading(true)
             try {
+              const editing = loadedPerson.current
               const storageId = await uploadAdminAsset({ file, category:"portrait" })
+              if (editing !== loadedPerson.current) return
               setImageStorageId(storageId)
               toast.success("Profile picture uploaded and selected.")
             } finally {
@@ -1626,7 +1634,7 @@ function PeopleEditor({ mode }: { mode:"speaker" | "team" | "advisory" }) {
         {category === "speaker" && <label className="admin-check"><Checkbox checked={draft.featured} onCheckedChange={(value) => update("featured", Boolean(value))} /> Feature on Home page</label>}
       </div>
       <div className="admin-editor-actions">
-        <Button onClick={async () => {
+        <Button disabled={uploading || draft.body.length > 5000} onClick={async () => {
           try {
             await save({
               ...(existing ? { id:existing._id } : {}),
@@ -1636,6 +1644,9 @@ function PeopleEditor({ mode }: { mode:"speaker" | "team" | "advisory" }) {
               eyebrow:category === "speaker" ? "Speaker" : category === "team" ? "Organizing Team" : "Advisory Board",
               imageStorageId: imageStorageId ?? null,
             })
+            loadedPerson.current = ""
+            setDraft({ ...blankContent })
+            setImageStorageId(undefined)
             toast.success("Person saved.")
             setSelected("new")
           } catch (error) {
@@ -2014,7 +2025,12 @@ function ContentPanel({ compact = false, initialCategory = "engage" }: { compact
           </div>
           <div className="admin-editor-actions">
             <Button onClick={async () => {
-              await save({ ...(existing ? { id: existing._id } : {}), category, ...draft, imageStorageId })
+              try {
+                await save({ ...(existing ? { id: existing._id } : {}), category, ...draft, imageStorageId: imageStorageId ?? null })
+              } catch (error) {
+                toast.error(error instanceof Error ? error.message : "Could not save content.")
+                return
+              }
               toast.success("Content saved."); setSelected("new")
             }}><SaveIcon /> Save record</Button>
             {existing && <ConfirmDelete label={existing.title} onConfirm={async () => { await remove({ id: existing._id }); setSelected("new"); toast.success("Record removed.") }} />}
@@ -2244,7 +2260,7 @@ function RecordCards({ title, copy, rows, fields, blank, fieldLabels, assetPicke
         )}
       </div>
       <div className="admin-editor-actions">
-        <Button onClick={async () => {
+        <Button disabled={assetBusy} onClick={async () => {
           const value = prepareAdminRecordSave(draft, fields, selected)
           try {
             await onSave(value)
@@ -2261,23 +2277,40 @@ function RecordCards({ title, copy, rows, fields, blank, fieldLabels, assetPicke
 }
 
 function InboxPanel() {
-  const rows = useAdminApi('/submissions')
+  const [offset, setOffset] = useState(0)
+  const rows = useAdminApi('/submissions', {offset})
   const update = (args: any) => apiAdminPost('/submissions/update', args)
   return (
     <section className="admin-panel">
       <PanelTitle eyebrow="Human contact" title="Support, registration and enquiries." copy="Every public form arrives here with a reference, status and private editorial note." />
-      <Button variant="outline" onClick={() => {
-        if (!rows) return
-        const header = ["type","firstName","lastName","email","phone","organization","subject","status","createdAt"]
-        const csv = [header.join(","), ...rows.map((row) => header.map((key) => JSON.stringify(String(row[key as keyof typeof row] ?? ""))).join(","))].join("\n")
-        const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type:"text/csv" })); link.download = `paris-summit-submissions-${new Date().toISOString().slice(0,10)}.csv`; link.click(); URL.revokeObjectURL(link.href)
-      }}>Export CSV</Button>
+      <Button variant="outline" onClick={async () => {
+        try {
+          const header = ["reference","type","firstName","lastName","email","phone","organization","attendingAs","subject","message","status","createdAt"] as const
+          const csv = [header.join(",")]
+          for (let start = 0; ; start += 200) {
+            const response = await fetch("/api/v1/admin/submissions?offset=" + start)
+            if (!response.ok) throw new Error()
+            const page: AdminSubmission[] = await response.json()
+            for (const row of page) csv.push(header.map(key => '"' + String(row[key] ?? "").replaceAll('"','""') + '"').join(","))
+            if (page.length < 200) break
+          }
+          const link = document.createElement("a")
+          link.href = URL.createObjectURL(new Blob([csv.join("\r\n")], { type:"text/csv" }))
+          link.download = "paris-summit-submissions.csv"
+          link.click()
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+        } catch { toast.error("Export failed. Please retry.") }
+      }}>Export all submissions</Button>
+      <Button disabled={!offset} onClick={() => setOffset(offset - 200)}>Newer</Button>
+      <Button disabled={rows?.length !== 200} onClick={() => setOffset(offset + 200)}>Older</Button>
       <div className="admin-inbox">
         {rows?.length === 0 && <EmptyCopy text="The inbox is quiet. Public forms are live and ready." />}
         {rows?.map((row) => <article key={row._id}>
           <header><Badge>{row.type}</Badge><span>{new Date(row.createdAt).toLocaleDateString()}</span></header>
           <h3>{row.firstName} {row.lastName}</h3><a href={`mailto:${row.email}`}>{row.email}</a>
-          <p>{row.subject || row.message || "No message supplied."}</p>
+          <p>{[row.reference, row.attendingAs, row.organization, row.phone].filter(Boolean).join(" · ")}</p>
+          <strong>{row.subject}</strong>
+          <p style={{whiteSpace:"pre-wrap"}}>{row.message || "No message supplied."}</p>
           <div><select defaultValue={row.status} onChange={(event) => update({ id:row._id, status:event.target.value as SubmissionStatus, adminNote:row.adminNote })}><option value="new">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="archived">Archived</option></select></div>
         </article>)}
       </div>
@@ -2286,10 +2319,17 @@ function InboxPanel() {
 }
 
 function MailDeskPanel() {
-  const messages = useAdminApi('/mail/messages')
+  const [pages, setPages] = useState<string[]>([])
+  const [search, setSearch] = useState("")
+  const [query, setQuery] = useState("")
+  useEffect(() => {
+    const timer = setTimeout(() => { setPages([]); setQuery(search.trim()) }, 300)
+    return () => clearTimeout(timer)
+  }, [search])
+  const messages = useAdminApi('/mail/messages', {summary:1, before:pages.at(-1) || "", search: query})
   const localAllowance = useAdminApi('/mail/allowance')
   const contacts = useAdminApi('/mail/contacts')
-  const markRead = (args: any) => apiAdminPost('/mail/read', args)
+  const markRead = useCallback((args: {id:string}) => apiAdminPost('/mail/read', args), [])
   const deleteMessage = (args: { id: string }) => apiAdminDelete('/mail/messages', args.id)
   const saveContact = (args: any) => apiAdminPost('/mail/contacts/save', args)
   const removeContact = (args: any) => apiAdminPost('/mail/contacts/delete', args)
@@ -2298,8 +2338,7 @@ function MailDeskPanel() {
   const [contactBookOpen, setContactBookOpen] = useState(false)
   const [recipientBookOpen, setRecipientBookOpen] = useState(false)
   const [sending, setSending] = useState(false)
-  const [search, setSearch] = useState("")
-  const [providerAllowance, setProviderAllowance] = useState<null | { limit:number; used:number; remaining:number; resetsAt:number; providerRemaining:number | null; source:"brevo" | "local" }>(null)
+  const operation = useRef("")
   const [contactDraft, setContactDraft] = useState({ name:"", email:"", organization:"", notes:"" })
   const [draft, setDraft] = useState({
     to: "",
@@ -2313,35 +2352,13 @@ function MailDeskPanel() {
     consentConfirmed: false,
     attachments: [] as Array<{ fileName: string; mimeType: string; byteSize: number; contentBase64: string }>,
   })
-  const filteredMessages = useMemo(() => {
-    const needle = search.trim().toLowerCase()
-    if (!needle) return messages ?? []
-    return (messages ?? []).filter((message) => [
-      message.subject,
-      message.textBody,
-      message.fromName,
-      message.fromAddress,
-      ...message.toAddresses,
-      ...message.ccAddresses,
-      ...(message.bccAddresses ?? []),
-    ].some((value) => value.toLowerCase().includes(needle)))
-  }, [messages, search])
-  const selected = filteredMessages.find((message) => message._id === selectedId) ?? filteredMessages[0]
-  const allowance = providerAllowance ?? localAllowance
-  const recipientCount = draft.to.split(/[;,\n]/).map((item) => item.trim()).filter(Boolean).length
+  const filteredMessages = messages ?? []
+  const active = filteredMessages.find((message) => message._id === selectedId) ?? filteredMessages[0]
+  const detail = useAdminApi("/mail/messages", {id: active?._id ?? "none"})
+  const selected = detail?.[0]
+  const allowance = localAllowance
+  const recipientCount = (draft.mode === "bulk" ? 1 : 0) + [draft.to,draft.cc,draft.bcc].join(",").split(/[;,\n]/).map((item) => item.trim()).filter(Boolean).length
   const usagePercent = allowance ? Math.min(100, ((allowance.limit - allowance.remaining) / allowance.limit) * 100) : 0
-
-  useEffect(() => {
-    let active = true
-    void fetch("/api/admin/mail/allowance", { cache:"no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Allowance unavailable")
-        return await response.json() as { limit:number; used:number; remaining:number; resetsAt:number; providerRemaining:number | null; source:"brevo" | "local" }
-      })
-      .then((result) => { if (active) setProviderAllowance(result) })
-      .catch(() => { if (active) setProviderAllowance(null) })
-    return () => { active = false }
-  }, [localAllowance?.used])
 
   useEffect(() => {
     if (!selectedId && messages?.[0]) setSelectedId(messages[0]._id)
@@ -2405,8 +2422,12 @@ function MailDeskPanel() {
       toast.error("You can attach up to 5 files.")
       return
     }
-    const chosen = incoming.slice(0, available)
-    if (incoming.length > available) toast.error(`Only ${available} more attachment${available === 1 ? "" : "s"} can be added.`)
+    if (incoming.length > available || incoming.reduce((n,f) => n+f.size, draft.attachments.reduce((n,f) => n+f.byteSize,0)) > 3000000) {
+      toast.error("Attach at most five files totaling 3 MB.")
+      return
+    }
+    const chosen = incoming
+
     const next = await Promise.all(chosen.map(async (file) => ({
       fileName: file.name,
       mimeType: file.type || "application/octet-stream",
@@ -2433,10 +2454,13 @@ function MailDeskPanel() {
       const response = await fetch("/api/admin/mail/send", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(draft),
+        body: JSON.stringify({...draft, operationId: operation.current ||= crypto.randomUUID()}),
       })
       const result = (await response.json()) as { error?: string; status?: string; recipientCount?: number }
       if (!response.ok) throw new Error(result.error || "The message could not be sent.")
+      operation.current = ""
+      setPages([])
+      mutateAdminApi("/mail/")
       setComposeOpen(false)
       toast.success(`Queued for ${result.recipientCount ?? 1} recipient${(result.recipientCount ?? 1) === 1 ? "" : "s"}. Delivery status will appear in Mail Desk.`)
     } catch (error) {
@@ -2468,15 +2492,17 @@ function MailDeskPanel() {
         <div className="mail-allowance" aria-label={`${allowance?.remaining ?? 300} of 300 recipients remaining today`}>
           <div><span>Daily dispatch allowance</span><strong>{allowance?.remaining ?? "—"} <small>of {allowance?.limit ?? 300} left</small></strong></div>
           <div className="mail-allowance-track"><span style={{ width:`${usagePercent}%` }} /></div>
-          <small>{providerAllowance?.source === "brevo" ? "Provider-reported allowance" : "Local dispatch ledger"} · resets {allowance ? new Date(allowance.resetsAt).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) : "at midnight UTC"}</small>
+          <small>Local dispatch ledger · resets {allowance ? new Date(allowance.resetsAt).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) : "at midnight UTC"}</small>
         </div>
       </div>
       <div className="mail-desk-grid">
         <aside className="mail-message-list" aria-label="Email messages">
           <div className="mail-list-stamp">
             <span>{messages?.filter((message) => !message.isRead).length ?? 0} unread</span>
-            <b>{filteredMessages.length}{search ? ` of ${messages?.length ?? 0}` : ""} filed</b>
+            <b>{filteredMessages.length} on this page</b>
           </div>
+          <Button disabled={!pages.length} onClick={() => setPages(pages.slice(0,-1))}>Newer</Button>
+          <Button disabled={messages?.length !== 100} onClick={() => messages && setPages([...pages, messages[messages.length-1]._id])}>Older</Button>
           {!messages && <PanelLoading />}
           {messages?.length === 0 && <EmptyCopy text="No routed email has arrived yet. New messages will appear here automatically." />}
           {messages && messages.length > 0 && filteredMessages.length === 0 && <EmptyCopy text="No message matches this search." />}
@@ -2542,7 +2568,7 @@ function MailDeskPanel() {
         <div className="mail-compose-layer" role="dialog" aria-modal="true" aria-labelledby="mail-compose-title">
           <form className="mail-compose" onSubmit={sendMessage}>
             <header>
-              <div><span>Outbound · Paris Hindu Summit 2026</span><h2 id="mail-compose-title">{draft.mode === "bulk" ? "Prepare bulk campaign" : "Write message"}</h2></div>
+              <div><span>Outbound · Paris Hindu Summit 2027</span><h2 id="mail-compose-title">{draft.mode === "bulk" ? "Prepare bulk campaign" : "Write message"}</h2></div>
               <button type="button" onClick={() => setComposeOpen(false)} aria-label="Close composer">×</button>
             </header>
             <div className="mail-recipient-toolbar"><button type="button" onClick={() => setRecipientBookOpen((value) => !value)}><BookUserIcon /> Choose saved contacts</button><span>{contacts?.length ?? 0} available</span></div>

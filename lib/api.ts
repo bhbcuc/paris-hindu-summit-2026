@@ -259,30 +259,55 @@ export function useApi<Path extends keyof ApiResponses>(
   path: Path,
   params?: Record<string, string | number | boolean>
 ): ApiResponses[Path] | undefined {
-  const key = `${path}${toQuery(params)}`
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [data, setData] = useState<any>(undefined)
+  return useResource<ApiResponses[Path]>(path + toQuery(params), false)
+}
 
+const pending = new Map<string, Promise<unknown>>()
+function read(key: string, admin: boolean) {
+  const existing = pending.get(key)
+  if (existing && !admin) return existing
+  const request = fetch("/api/v1" + key).then(response => {
+    if (!response.ok) throw new Error("API " + response.status)
+    return response.json()
+  })
+  if (!admin) {
+    pending.set(key, request)
+    const clear = () => { if (pending.get(key) === request) pending.delete(key) }
+    request.then(() => setTimeout(clear, 3000), clear)
+  }
+  return request
+}
+
+function useResource<T>(key: string, admin: boolean): T | undefined {
+  const [state, setState] = useState<{key:string; data:T}>()
+  const [revision, refresh] = useState(0)
+  useEffect(() => {
+    if (!admin) return
+    const listener = (scope: string) => {
+      if (!scope || key.startsWith("/admin" + scope)) refresh(n => n + 1)
+    }
+    adminListeners.add(listener)
+    return () => { adminListeners.delete(listener) }
+  }, [admin, key])
   useEffect(() => {
     let cancelled = false
-    fetch(`/api/v1${key}`)
-      .then((response) => {
-        if (!response.ok) throw new Error(`API ${response.status}`)
-        return response.json()
+    let timer: ReturnType<typeof setTimeout>
+    let attempts = 0
+    function load() {
+      read(key, admin).then(data => {
+        if (!cancelled) setState({key, data: data as T})
+      }).catch(() => {
+        if (cancelled) return
+        if (++attempts < 3) timer = setTimeout(load, attempts * 1500)
+        else import("@/components/motion/animated-toast-provider").then(({toast}) => {
+          if (!cancelled) toast.error("Could not load " + key.split("?")[0] + ". Reload to retry.")
+        })
       })
-      .then((payload) => {
-        if (!cancelled) setData(payload)
-      })
-      .catch(() => {
-        if (!cancelled) setData(undefined)
-      })
-    return () => {
-      cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
-
-  return data
+    load()
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [key, admin, revision])
+  return state?.key === key ? state.data : undefined
 }
 
 export type AdminRole = "administrator" | "editor" | "mail_manager"
@@ -310,6 +335,8 @@ export interface AdminDashboard {
 }
 
 export interface AdminSubmission {
+  attendingAs: string
+  reference: string
   _id: string
   _creationTime: number
   type: string
@@ -559,12 +586,13 @@ interface AdminApiResponses {
   "/mail/contacts": AdminMailContact[]
 }
 
-const adminListeners = new Set<() => void>()
+const adminListeners = new Set<(scope:string) => void>()
 
-export function mutateAdminApi() {
+export function mutateAdminApi(scope = "") {
+  pending.clear()
   for (const listener of Array.from(adminListeners)) {
     try {
-      listener()
+      listener(scope)
     } catch {
       // ignore
     }
@@ -575,44 +603,18 @@ export function useAdminApi<Path extends keyof AdminApiResponses>(
   path: Path,
   params?: Record<string, string | number | boolean>
 ): AdminApiResponses[Path] | undefined {
-  const key = `/admin${path}${toQuery(params)}`
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [data, setData] = useState<any>(undefined)
-  const [revision, setRevision] = useState(0)
+  return useResource<AdminApiResponses[Path]>("/admin" + path + toQuery(params), true)
+}
 
-  useEffect(() => {
-    const handleMutate = () => setRevision((r) => r + 1)
-    adminListeners.add(handleMutate)
-    return () => {
-      adminListeners.delete(handleMutate)
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    fetch(`/api/v1${key}`)
-      .then((response) => {
-        if (!response.ok) throw new Error(`API ${response.status}`)
-        return response.json()
-      })
-      .then((payload) => {
-        if (!cancelled) setData(payload)
-      })
-      .catch(() => {
-        if (!cancelled) setData(undefined)
-      })
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, revision])
-
-  return data
+function invalidate(path: string) {
+  if (path === "/bootstrap") return mutateAdminApi()
+  if (path === "/mail/read") return mutateAdminApi("/mail/messages")
+  mutateAdminApi(path.split("/").slice(0, path.startsWith("/mail/") ? 3 : 2).join("/"))
 }
 
 export async function apiAdminPost<T>(path: string, body: unknown): Promise<T> {
   const result = await apiPost<T>(`/admin${path}`, body)
-  mutateAdminApi()
+  invalidate(path)
   return result
 }
 
@@ -626,7 +628,7 @@ export async function apiAdminDelete(path: string, id: string): Promise<null> {
       (detail as { error?: string } | null)?.error ?? `Request failed (${response.status})`
     )
   }
-  mutateAdminApi()
+  invalidate(path)
   return null
 }
 
