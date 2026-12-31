@@ -34,6 +34,7 @@ const R2_FILE_PREFIX = "/api/v1/files/"
 
 export function SmartImage({
   src,
+  alt,
   fill,
   priority,
   preload,
@@ -44,6 +45,7 @@ export function SmartImage({
     return (
       <NextImage
         src={src}
+        alt={alt}
         fill={fill}
         priority={priority}
         preload={preload}
@@ -55,30 +57,15 @@ export function SmartImage({
 
   const eager = priority || preload || undefined
 
-  if (fill) {
-    return (
-      <img
-        src={src}
-        loading={eager ? "eager" : "lazy"}
-        fetchPriority={eager ? "high" : undefined}
-        style={{
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-          ...style,
-        }}
-        {...rest}
-      />
-    )
-  }
-
+  // R2 files must bypass the optimizer. See the route constraint above.
   return (
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
+      alt={alt}
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : undefined}
-      style={style}
+      style={fill ? { position: "absolute", inset: 0, width: "100%", height: "100%", ...style } : style}
       {...rest}
     />
   )

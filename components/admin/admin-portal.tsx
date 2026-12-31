@@ -202,7 +202,7 @@ function AuthGate() {
       <main className="admin-auth">
         <section className="admin-auth-note">
           <div className="admin-seal"><ShieldCheckIcon /></div>
-          <p className="admin-kicker">Protected workspace · 2026</p>
+          <p className="admin-kicker">Protected workspace · 2027</p>
           <h1>The public record starts behind this door.</h1>
           <p>
             Edit the summit, receive enquiries, publish regional briefings, and
@@ -311,7 +311,7 @@ function Workspace({ admin }: { admin: { name: string; email: string; role: Admi
       <aside className="admin-rail">
         <div className="admin-wordmark">
           <span>PA</span>
-          <div><b>Page studio</b><small>Paris · 2026</small></div>
+          <div><b>Page studio</b><small>Paris · 2027</small></div>
         </div>
         <nav className="admin-primary-nav" aria-label="Admin workspace">
           {!mailOnly && <p>Website</p>}
@@ -1009,7 +1009,6 @@ function Dashboard() {
 function SettingsPanel({ compact = false, focus, publishSignal = 0, onSaved }: { compact?:boolean; focus?:"home"; publishSignal?:number; onSaved?:()=>void }) {
   const settings = useApi("/settings")
   const assets = useAdminApi('/assets')
-  const save = (args: any) => apiAdminPost('/settings/save', args)
   const [draft, setDraft] = useState<Record<string, string | boolean | string | undefined> | null>(null)
   const [assetBusy, setAssetBusy] = useState<"logoStorageId" | "faviconStorageId" | null>(null)
   const lastPublishSignal = useRef(0)
@@ -1042,13 +1041,13 @@ function SettingsPanel({ compact = false, focus, publishSignal = 0, onSaved }: {
   const publish = useCallback(async () => {
     if (!draft) return
     try {
-      await save(draft as Parameters<typeof save>[0])
+      await apiAdminPost("/settings/save", draft)
       toast.success("Page changes published.")
       onSaved?.()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Changes could not be published.")
     }
-  }, [draft, onSaved, save])
+  }, [draft, onSaved])
   useEffect(() => {
     if (publishSignal > lastPublishSignal.current) {
       lastPublishSignal.current = publishSignal
@@ -1485,7 +1484,7 @@ function StructuredDocumentPanel({ category }: { category:StructuredCategory }) 
 
   const labels = {
     agenda:["Proposed Agenda", "Each agenda entry has its own number, discussion points, and expected outcome."],
-    resolution:["Paris Resolution 2026", "Expected outcomes are collected into one section after all published resolutions."],
+    resolution:["Paris Resolution 2027", "Expected outcomes are collected into one section after all published resolutions."],
     strategy:["5-Year Strategic Plan", "Create one Vision, strategic goals, and year-by-year Implementation Timeline cards."],
     partnership:["International Partnership Framework", "Create a country or institution card with its cooperation area and expected outcomes."],
   }[category]
@@ -2289,7 +2288,6 @@ function MailDeskPanel() {
   const messages = useAdminApi('/mail/messages')
   const localAllowance = useAdminApi('/mail/allowance')
   const contacts = useAdminApi('/mail/contacts')
-  const markRead = (args: any) => apiAdminPost('/mail/read', args)
   const deleteMessage = (args: { id: string }) => apiAdminDelete('/mail/messages', args.id)
   const saveContact = (args: any) => apiAdminPost('/mail/contacts/save', args)
   const removeContact = (args: any) => apiAdminPost('/mail/contacts/delete', args)
@@ -2348,8 +2346,8 @@ function MailDeskPanel() {
   }, [messages, selectedId])
 
   useEffect(() => {
-    if (selected?.direction === "incoming" && !selected.isRead) void markRead({ id: selected._id })
-  }, [markRead, selected])
+    if (selected?.direction === "incoming" && !selected.isRead) void apiAdminPost("/mail/read", { id: selected._id })
+  }, [selected])
 
   function openCompose() {
     setDraft({ to: "", cc: "", bcc:"", subject: "", text: "", inReplyTo: "", references: "", mode: "single", consentConfirmed:false, attachments: [] })
@@ -2542,7 +2540,7 @@ function MailDeskPanel() {
         <div className="mail-compose-layer" role="dialog" aria-modal="true" aria-labelledby="mail-compose-title">
           <form className="mail-compose" onSubmit={sendMessage}>
             <header>
-              <div><span>Outbound · Paris Hindu Summit 2026</span><h2 id="mail-compose-title">{draft.mode === "bulk" ? "Prepare bulk campaign" : "Write message"}</h2></div>
+              <div><span>Outbound · Paris Hindu Summit 2027</span><h2 id="mail-compose-title">{draft.mode === "bulk" ? "Prepare bulk campaign" : "Write message"}</h2></div>
               <button type="button" onClick={() => setComposeOpen(false)} aria-label="Close composer">×</button>
             </header>
             <div className="mail-recipient-toolbar"><button type="button" onClick={() => setRecipientBookOpen((value) => !value)}><BookUserIcon /> Choose saved contacts</button><span>{contacts?.length ?? 0} available</span></div>

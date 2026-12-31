@@ -1,21 +1,15 @@
-# Summit mail router
+# Summit inbound mail
 
-This Email Routing Worker archives incoming mail and forwards a copy to every
-verified address in `FORWARD_TO`.
+The separate `paris-hindu-summit-mail-router` Worker receives Cloudflare Email Routing messages. The website build does not release this Worker. See the [handoff checklist](../../docs/OPERATIONS.md) before changing ownership.
 
-While the backend migration is in flight, every message is archived to both
-backends: Convex (`CONVEX_MAIL_ENDPOINT`, serving live Vercel production) and
-D1 (`MAIL_ARCHIVE_ENDPOINT`, the Cloudflare Worker at
-`https://<worker>/api/v1/mail/inbound`). Set `MAIL_ARCHIVE_ENDPOINT` as a
-Worker variable to enable the D1 copy; until it is set, only Convex receives
-mail. The two posts run in parallel and one failing never cancels the other.
+[The handler](src/index.ts) parses incoming mail, posts to configured archive endpoints in parallel and forwards to verified addresses in `FORWARD_TO`. The [configuration](cloudflare.config.ts) currently includes both `MAIL_ARCHIVE_ENDPOINT` for the website API and `CONVEX_MAIL_ENDPOINT` for the legacy archive. Keep `MAIL_INGEST_SECRET` synchronized across active receivers and the router. Store the secret outside Git.
 
-To add another recipient:
+## Transfer a mailbox
 
-1. Verify it in Cloudflare Dashboard → Email Routing → Destination addresses.
-2. Add it to the comma-separated `FORWARD_TO` Worker variable.
-3. Deploy this Worker again.
+1. Verify the new recipient in Cloudflare Email Routing under Destination addresses.
+2. Review the deployed settings and the versioned forwarding list together. Keep the old destination until the new one works.
+3. Release the router separately through its authorized operator. Verify that Email Routing still targets this Worker.
+4. With permission, send a non-sensitive test message. Confirm delivery and check the archive in Mail Desk and the router logs. Forwarding can succeed when archiving fails.
+5. Remove the old destination after the owner confirms receipt. Recheck the deployed settings.
 
-`MAIL_INGEST_SECRET` is a Worker secret and must match the same-named variable
-in both backends (production Convex environment and the Worker secrets). Never
-commit it.
+Outbound replies use Resend through the website Worker. Check its logs and sender configuration for outbound failures.

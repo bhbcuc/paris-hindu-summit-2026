@@ -279,7 +279,6 @@ export function useApi<Path extends keyof ApiResponses>(
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 
   return data
@@ -604,7 +603,6 @@ export function useAdminApi<Path extends keyof AdminApiResponses>(
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, revision])
 
   return data

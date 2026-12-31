@@ -1330,7 +1330,6 @@ admin.post("/mail/send", async (c) => {
       }
       let binary = ""
       for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
-      // eslint-disable-next-line no-undef
       attachments.push({ filename, content: btoa(binary) })
       continue
     }
@@ -1347,7 +1346,6 @@ admin.post("/mail/send", async (c) => {
     let binary = ""
     const bytes = new Uint8Array(buffer)
     for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
-    // eslint-disable-next-line no-undef
     attachments.push({ filename: row.fileName as string, content: btoa(binary) })
   }
   const fromAddress = str(body.fromAddress, 320) || "info@parishindusummit.org"

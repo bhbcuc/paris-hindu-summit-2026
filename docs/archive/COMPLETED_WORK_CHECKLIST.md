@@ -1,9 +1,11 @@
+> **Historical record.** Use the [current runbook](../OPERATIONS.md) for deployments and access. Commands, dates and service ownership below may be obsolete.
+
 # Completed Work Checklist
 
 Last verified: 12 October 2026
 
 This is the detailed delivery record for the Paris Hindu Summit 2026 website.
-It complements `PRODUCT_SPEC_CHECKLIST.md`, which remains the source of truth
+It complements `PRODUCT_SPEC_2026.md`, which remains the source of truth
 for incomplete work, approvals, and launch dependencies.
 
 ## Project foundation

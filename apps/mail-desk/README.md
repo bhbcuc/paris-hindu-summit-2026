@@ -1,6 +1,6 @@
 # Paris Hindu Summit Mail Desk
 
-A focused Expo app for the Paris Hindu Summit 2026 mail team. It uses the same Better Auth accounts, Cloudflare D1 mail data, role checks, Resend delivery, contacts, and message history as the website administration panel, through the Hono admin mail API on the Summit Worker (`/api/v1/admin/mail/*`).
+A focused Expo app for the Paris Hindu Summit mail team. It uses the same Better Auth accounts, Cloudflare D1 mail data, role checks, Resend delivery, contacts, and message history as the website administration panel, through the Hono admin mail API on the Summit Worker (`/api/v1/admin/mail/*`).
 
 ## Local setup
 

@@ -1,62 +1,24 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# Working on Paris Hindu Summit
 
-# This is NOT the Next.js you know
+Use the [README](README.md) for setup, the [product checklist](docs/PRODUCT_SPEC_CHECKLIST.md) for organizer decisions and the [runbook](docs/OPERATIONS.md) for releases. Update the checklist when scope or delivery status changes. Archived documents describe previous deployments.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
-<!-- END:nextjs-agent-rules -->
+## Before editing
 
-## Project delivery rules
+- Check the remote and branch. The active repository is `bhbcuc/paris-hindu-summit-2026`. Preserve unrelated changes. Pushing or merging to `master` deploys the live site.
+- Read the relevant guide in `node_modules/next/dist/docs/` before writing code. This project uses Next.js 16 App Router conventions with Vinext on Vite. Check behavior against the installed versions and heed deprecations.
+- Follow nested instructions in the directory being changed, including [Mail Desk](apps/mail-desk/AGENTS.md).
+- Install with `bun install --frozen-lockfile`. Initialize local data with `bun run setup:local`. Use `bun run dev` on port 3001. The development database commands ending in `:dev` can reach shared Cloudflare resources.
 
-- Treat `docs/PRODUCT_SPEC_CHECKLIST.md` as the living product-requirements and
-  delivery checklist. Update it whenever scope, implementation status, or an
-  organiser decision changes.
-- Convex is the only application content store and the storage service for
-  uploaded images and files. Store Convex storage IDs in data records and resolve
-  URLs when reading.
-- Never expose an unauthenticated admin write, upload, seed, or destructive
-  function.
-- After every Git commit, run `bun run convex:deploy:prod`. This uses the
-  ignored production deploy-key file and does not depend on a logged-in Convex
-  CLI session.
-- Production is established and all live content is Admin-owned. Never run a
-  seed, fixture sync, repair mutation, or reusable content migration against
-  production. Use an authenticated Admin mutation for editorial changes and
-  verify that production content-table fingerprints are unchanged by releases.
+## Application boundaries
 
-### Migration-interim amendment (5 October 2026)
+- Keep browser calls in [lib/api.ts](lib/api.ts) and enforce authentication, role and input checks on the server. Never expose an unauthenticated admin mutation, upload, seed or destructive route.
+- The website and Expo client use Hono, Better Auth, D1 and R2. Keep uploads behind the authorized API, store object keys and resolve file URLs at read time. Do not add Convex clients to either app.
+- Keep conference dates and venue pending until organizers confirm them. Preserve the historical years in evidence. Keep donations bank-transfer only. Do not reintroduce payment providers.
+- Retain `convex/` for legacy dependencies. Before working on Convex code, read [the generated guidelines](convex/_generated/ai/guidelines.md). Only commits that touch Convex require the separate `bun run convex:deploy:prod` workflow with its backup and deployment credentials. Coordinate production authorization first.
 
-The backend is dual-backend while the Cloudflare migration is in flight. These
-rules amend the Convex-specific rules above for that interim period.
+## Data and delivery
 
-- The web app and the Expo mail-desk app on this branch read and write D1 and
-  R2 through the Hono API on Cloudflare Workers. Web and Expo code must not
-  import `convex/react` or reach a Convex client.
-- `convex/` is retained and must not be deleted or proposed for deletion. Live
-  Vercel production still depends on it. Treat Convex and D1 as two stores,
-  and resolve file URLs at read time in both.
-- Online payments are permanently out of scope (organiser decision, October
-  2026). Do not reintroduce Stripe, SSLCOMMERZ, or any other payment provider
-  on either stack; the `/donate` page is bank-transfer information only.
-- `bun run convex:deploy:prod` is now scoped to changes that touch `convex/`.
-  Do not run it for unrelated commits. Changes outside `convex/` ship through the
-  Cloudflare pipeline, and D1 schema changes ship as ordered migrations in
-  `db/migrations/`.
-- Gate D1 releases on the content-table fingerprint comparison. A release that
-  changes fingerprints is a failed release unless the change was a deliberate
-  authenticated Admin edit.
-- The rules above about never exposing an unauthenticated admin write, and never
-  seeding, fixture-syncing, or migrating production, apply unchanged to D1 and R2.
-
-<!-- convex-ai-start -->
-
-This project uses [Convex](https://convex.dev) as its backend.
-
-When working on Convex code, **always read
-`convex/_generated/ai/guidelines.md` first** for important guidelines on
-how to correctly use Convex APIs and patterns. The file contains rules that
-override what you may have learned about Convex from training data.
-
-Convex agent skills for common tasks can be installed by running
-`npx convex ai-files install`.
-
-<!-- convex-ai-end -->
+- Never seed, fixture-sync, bulk import, repair or run reusable migration scripts against production. Use authenticated Admin edits for live content. Put ordered schema changes in `db/migrations/` and test locally. Follow the runbook for shared environments.
+- Keep credentials, exports, fingerprints, personal data and local agent installations out of commits.
+- Run `bun run build`, `bun run lint` and `bun run check`. For UI changes, exercise affected routes at desktop and mobile widths. Test empty and populated states where relevant. Report any unverified behavior.
+- Use Cloudflare Workers Builds for authorized releases. Preserve the production fingerprint checks. Investigate any unexpected drift even if the Worker is already live. Verify the deployed commit, both domains and affected routes before reporting success.

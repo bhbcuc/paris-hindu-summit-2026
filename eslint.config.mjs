@@ -7,6 +7,9 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    // Installed agent tools are third-party code.
+    ".agents/**",
+    ".claude/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

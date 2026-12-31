@@ -1,3 +1,5 @@
+> **Historical record.** Use the [current runbook](../OPERATIONS.md) for deployments and access. Commands, dates and service ownership below may be obsolete.
+
 # Cloudflare production carry-over runbook
 
 How live content gets into Cloudflare production (`summit-db` / `summit-assets` /

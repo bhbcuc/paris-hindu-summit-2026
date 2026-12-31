@@ -1,3 +1,5 @@
+> **Historical record.** Use the [current runbook](../OPERATIONS.md) for deployments and access. Commands, dates and service ownership below may be obsolete.
+
 # Content editability audit
 
 Last reviewed: 27 July 2026

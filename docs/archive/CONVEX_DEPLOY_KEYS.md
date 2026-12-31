@@ -1,3 +1,5 @@
+> **Historical record.** Use the [current runbook](../OPERATIONS.md) for deployments and access. Commands, dates and service ownership below may be obsolete.
+
 # Convex deploy-key operations
 
 The project uses deployment-scoped deploy keys so local and CI commands do not
