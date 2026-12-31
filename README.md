@@ -186,12 +186,17 @@ bun run build:vinext    # production Worker bundle
 bun run start:vinext    # preview the built bundle locally
 ```
 
-Deploy a preview, then production:
+### Production deployments
 
-```bash
-bunx vinext-cloudflare deploy --preview
-bun run deploy:vinext
-```
+Push or merge to `master` in `bhbcuc/paris-hindu-summit-2026` to deploy
+`summit-website`. Cloudflare Workers Builds runs `bun run build:vinext`,
+fingerprints production D1, deploys the prebuilt Worker, and compares the
+fingerprint again. Check the build result in Cloudflare under **Workers &
+Pages → summit-website → Deployments**. A failed post-deploy comparison
+requires investigation because the new Worker may already be serving traffic.
+
+Other branches do not deploy automatically. The build does not apply database
+migrations or seed data.
 
 Worker, D1, and R2 bindings live in `cloudflare.config.ts`. Compatibility date
 is pinned there, along with observability settings.
@@ -271,7 +276,6 @@ bulk import.
 bun run dev:vinext         # local Workers dev server
 bun run build:vinext       # production Worker build
 bun run start:vinext       # serve the built bundle
-bun run deploy:vinext      # production Worker deploy
 ```
 
 D1 migrations are ledger-guarded (each file applies once; re-runs are
