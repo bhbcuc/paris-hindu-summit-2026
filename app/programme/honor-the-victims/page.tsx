@@ -4,8 +4,8 @@ import Link from "next/link"
 import { ArrowLeftIcon, ArrowUpRightIcon, MapPinIcon } from "lucide-react"
 
 export const metadata: Metadata = {
-  title: "Honor the Victims | Paris Hindu Summit 2026",
-  description: "A post-conference interfaith visit to the Drancy Memorial on 12 December 2026.",
+  title: "Honor the Victims | Paris Hindu Summit 2027",
+  description: "An interfaith visit to the Drancy Memorial following the 2027 summit.",
 }
 
 const references = [
@@ -20,7 +20,7 @@ export default function HonorTheVictimsPage() {
       <section className="section-shell drancy-hero">
         <div className="drancy-hero-copy">
           <Link className="drancy-back" href="/programme"><ArrowLeftIcon aria-hidden="true" /> Programme</Link>
-          <p className="kicker">Saturday · 12 December 2026</p>
+          <p className="kicker">New date to be announced</p>
           <h1>Honor the Victims</h1>
           <p className="drancy-deck">Post-conference interfaith visit to the Drancy Memorial</p>
           <div className="drancy-location"><MapPinIcon aria-hidden="true" /><span>Drancy, Paris</span></div>
@@ -47,7 +47,7 @@ export default function HonorTheVictimsPage() {
 
           <p>Respectful of the site and its urban environment, the five-level memorial provides a panoramic view of the Cité de la Muette. Its permanent exhibition retraces the camp’s history and function, the daily lives of those interned there, and Drancy’s central role in the exclusion and deportation of the Jews of France under Nazi occupation and the Vichy government.</p>
 
-          <h2>Saturday, 12 December</h2>
+          <h2>Visit details to be announced</h2>
           <p>We will gather at a designated location for an interfaith pilgrimage to the camp. Together we will pay our respects to the victims, confront the hatred that drove the Holocaust and that still endangers Hindus and Hinduism in Bangladesh, and stand as brothers and sisters who refuse that hatred.</p>
 
           <div className="drancy-registration">

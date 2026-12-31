@@ -40,7 +40,7 @@ export function PageHero({ eyebrow, title, intro, image, loading = false }: Page
         ) : (
           <>
             <b>PARIS</b>
-            <span>ASSEMBLY / 2026</span>
+            <span>ASSEMBLY / 2027</span>
           </>
         )}
       </div>

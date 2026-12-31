@@ -30,7 +30,7 @@ const leadershipStarters: LeadershipStarter[] = [
     organizationRole:"organizing",
     kind:"partner",
     tier:"strategic",
-    description:"The France-based Bureau of Human Rights and Justice leads the Paris Hindu Summit 2026. Its work advances human rights, humanitarian relief, sustainable agriculture, and long-term resilience in vulnerable communities.",
+    description:"The France-based Bureau of Human Rights and Justice leads the Paris Hindu Summit 2027. Its work advances human rights, humanitarian relief, sustainable agriculture, and long-term resilience in vulnerable communities.",
     websiteUrl:"https://www.bhrj.org/",
     logoStorageId:undefined,
     order:1,

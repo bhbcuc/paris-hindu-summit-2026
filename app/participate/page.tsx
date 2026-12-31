@@ -7,18 +7,11 @@ import { ManagedPageHero } from "@/components/site/managed-page-hero"
 import { RegisterForm } from "@/components/site/register-form"
 import { SupportForm } from "@/components/site/support-form"
 import { event } from "@/lib/content"
-import { formatEventDateRange } from "@/lib/event-format"
 import { MailIcon } from "lucide-react"
 
 export default function ParticipatePage() {
   const settings = useApi("/settings")
   const registrationOpen = settings?.registrationOpen !== false
-  const eventDates = formatEventDateRange(
-    settings?.eventStartIso,
-    settings?.eventEndIso,
-    settings?.timezone,
-    event.dates
-  )
   return (
     <>
       <ManagedPageHero
@@ -31,8 +24,8 @@ export default function ParticipatePage() {
       <section className="participate-grid section-shell">
         <div>
           <p className="kicker"><ManagedText slug="participate-attend-heading" field="eyebrow" fallback="Attend in Paris" /></p>
-          <h2>{eventDates}<br />{settings?.venue ?? event.venue}</h2>
-          <p>{settings?.address ?? event.address}</p>
+          <h2>{event.dates}</h2>
+          <p>Venue · {event.venue}</p>
           <p>{settings?.languages ?? "English · French · Bengali interpretation"}</p>
         </div>
         <RegisterForm enabled={registrationOpen} />

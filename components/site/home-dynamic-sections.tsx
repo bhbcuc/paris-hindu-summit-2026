@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ArrowRightIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { event } from "@/lib/content"
 import { useApi } from "@/lib/api"
 import { useEditorialRecord } from "@/components/site/managed-editorial"
 import { Reveal } from "@/components/site/reveal"
@@ -18,7 +19,7 @@ export function HomeInfoBar() {
     secondaryText:"Languages",
   })
   const facts = [
-    [labels.title, settings?.venue ?? "Salle des Princes"],
+    [labels.title, event.venue],
     [labels.summary, settings?.format ?? "Two-day international summit"],
     [labels.body, settings?.delegateInfo ?? "International delegates"],
     [labels.secondaryText, settings?.languages ?? "English · French · Bengali"],

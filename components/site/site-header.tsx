@@ -7,6 +7,7 @@ import { MenuIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { event } from "@/lib/content"
 import { useApi } from "@/lib/api"
 import { useEditorialRecord } from "@/components/site/managed-editorial"
 import { ThemeToggle } from "@/components/site/theme-toggle"
@@ -99,11 +100,11 @@ export function SiteHeader() {
   const aboutLinks = [
     ["/about", "Overview"], ["/committee", "Organising Committee"],
     ["/advisory-board", "Advisory Board"],
-    ["/agenda", "Proposed agenda"], ["/resolution", "Paris Resolution 2026"],
+    ["/agenda", "Proposed agenda"], ["/resolution", "Paris Resolution 2027"],
     ["/strategy", "Five-year strategy"], ["/partnership-framework", "International partnerships"],
   ]
   const programmeLinks = [
-    ...(programme?.map((item) => [`/programme#${item.slug}`, `${item.tabLabel} · ${item.navigationLabel}`]) ?? [["/programme", "Full programme"]]),
+    ...(programme?.map((item) => [`/programme#${item.slug}`, `${item.tabLabel} · ${item.summary}`]) ?? [["/programme", "Full programme"]]),
     ["/programme/honor-the-victims", "Dec 12 - Honor the Victims"],
   ]
   const navGroups = [
@@ -121,8 +122,8 @@ export function SiteHeader() {
 
   return (
     <>
-    {settings?.announcementEnabled !== false && <div className="announcement-strip"><span>{settings?.announcement || "Registration is open now."}</span>{settings?.registrationOpen !== false && <Link href="/participate">Register now</Link>}</div>}
-    <header className={cn("site-header", settings?.announcementEnabled !== false && "has-announcement")}>
+    <div className="announcement-strip"><span>{event.announcement}</span></div>
+    <header className="site-header has-announcement">
       <Link href="/" aria-label="Paris Hindu Summit home">
         <Brand name={settings?.shortName} logoUrl={settings?.logoUrl} />
       </Link>

@@ -278,7 +278,8 @@ main {
   margin: 24px 0 20px;
   color: var(--assembly-ink);
   font: 850 clamp(64px, 5.05vw, 73px)/0.86 var(--font-body-stack);
-  letter-spacing: -0.075em;
+  letter-spacing: -0.055em;
+  word-spacing: .04em;
   text-transform: uppercase;
 }
 .assembly-home-copy h1 > .text-reveal-line {
@@ -2167,6 +2168,14 @@ body:has(.photo-lightbox) [data-slot="dialog-overlay"] {
   border-color: var(--assembly-red);
 }
 
+@media (min-width: 1321px) and (max-width: 1520px) {
+  .site-header {
+    padding-inline: 2vw;
+    gap: 12px;
+  }
+  .desktop-nav [data-slot="navigation-menu-list"] { gap: 4px; }
+}
+
 @media (max-width: 1320px) {
   .site-header {
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -3611,4 +3620,64 @@ body small:not([data-preserve-compact]) {
     font-size: clamp(22px, 7vw, 28px);
     line-height: 1.05;
   }
+}
+
+/* Interim conference announcement */
+.announcement-strip {
+  justify-content: center;
+  background: var(--assembly-blue);
+  color: white;
+  letter-spacing: .07em;
+}
+.assembly-home-hero {
+  min-height: min(100svh, 860px);
+}
+.assembly-home-copy .hero-meta {
+  font-size: .875rem;
+  line-height: 1.5;
+  gap: .6rem 1.25rem;
+  flex-wrap: wrap;
+}
+.summit-update {
+  min-height: 26rem;
+  align-content: end;
+  justify-items: start;
+  background: linear-gradient(0deg, #081632 2%, #0b1f40d9 38%, #0a183422 95%),
+    url("/images/paris-night.png") center / cover;
+}
+.summit-update::before,
+.summit-update::after { content: none; }
+.summit-update > div { max-width: 32rem; }
+.summit-update p:first-child {
+  font: 700 .8125rem/1.5 var(--font-mono-stack);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #ffdb99;
+}
+.summit-update h2 {
+  margin: 1rem 0 1.25rem;
+  font: 750 clamp(2.4rem, 1.3rem + 3vw, 4.75rem)/1.03 var(--font-body-stack);
+  letter-spacing: -.055em;
+  text-wrap: balance;
+  color: white;
+}
+.summit-update p:last-child {
+  max-width: 42ch;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+@media (max-width: 720px) {
+  .site-header .brand-lockup small { display: none; }
+  .announcement-strip { padding-inline: .4rem; letter-spacing: 0; font-size: clamp(.575rem, 2.75vw, .75rem); }
+  .assembly-home-copy .hero-meta { align-items: start; flex-direction: column; }
+  .summit-update { min-height: 23rem; padding: 2rem 1.2rem; }
+  .home-info-bar div { min-height: auto; gap: .4rem; padding-block: 1rem; }
+}
+@media (min-width: 1051px) {
+  .assembly-home-copy h1 { font-size: clamp(3rem, 4.7vw, 4.55rem); }
+}
+@media (max-width: 360px) {
+  .site-header { gap: 6px; padding-inline: 10px; }
+  .site-header .brand-lockup b { font-size: .75rem; }
 }

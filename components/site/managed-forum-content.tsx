@@ -246,7 +246,7 @@ export function ManagedSpeakers() {
             className="speaker-portrait"
           />
           <div>
-            <p className="kicker">{speaker.country || "Paris 2026"}</p>
+            <p className="kicker">{speaker.country || "Paris 2027"}</p>
             <h2>{speaker.name}</h2>
             {speaker.intro && <h3>{speaker.intro}</h3>}
             <ExpandableBio bio={speaker.bio} />

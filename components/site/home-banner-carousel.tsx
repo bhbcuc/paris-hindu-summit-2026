@@ -8,7 +8,7 @@ import {
   PlayIcon,
 } from "lucide-react"
 import { useReducedMotion } from "motion/react"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 
 type HomeBanner = {
   _id: string
@@ -17,19 +17,12 @@ type HomeBanner = {
   altText: string
 }
 
-const fallbackBanner: HomeBanner = {
-  _id: "summit-banner-2026",
-  title: "Paris Hindu Summit 2026",
-  imageUrl: "/images/paris-hindu-summit-2026-banner.jpg",
-  altText:
-    "Paris Hindu Summit 2026 banner announcing the Global Forum on Religious Freedom and Hindu Rights in Bangladesh, 10–12 December 2026 in Paris, France.",
+export function HomeBannerCarousel({ banners }: { banners: HomeBanner[] }) {
+  if (!banners.length) return null
+  return <BannerSlides slides={banners} />
 }
 
-export function HomeBannerCarousel({ banners }: { banners: HomeBanner[] }) {
-  const slides = useMemo(
-    () => (banners.length > 0 ? banners : [fallbackBanner]),
-    [banners]
-  )
+function BannerSlides({ slides }: { slides: HomeBanner[] }) {
   const reduceMotion = useReducedMotion() ?? false
   const [active, setActive] = useState(0)
   const [manuallyPaused, setManuallyPaused] = useState(false)

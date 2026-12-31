@@ -12,7 +12,7 @@ export function PartnerWall() {
   const organizerCopy = useEditorialRecord("main-organizer", {
     eyebrow:"Organizing organization",
     title:"Bureau of Human Rights and Justice",
-    summary:"The France-based Bureau of Human Rights and Justice leads the Paris Hindu Summit 2026. Its work advances human rights, humanitarian relief, sustainable agriculture, and long-term resilience in vulnerable communities.",
+    summary:"The France-based Bureau of Human Rights and Justice leads the Paris Hindu Summit 2027. Its work advances human rights, humanitarian relief, sustainable agriculture, and long-term resilience in vulnerable communities.",
     linkLabel:"Visit BHRJ",
     linkUrl:"https://www.bhrj.org/",
   })
@@ -40,7 +40,7 @@ export function PartnerWall() {
   )
   const organizer = {
     name: organizingOrganization?.name || organizerCopy.title,
-    description: organizingOrganization?.description || organizerCopy.summary,
+    description: organizingOrganization?.description?.replace("Paris Hindu Summit 2026", "Paris Hindu Summit 2027") || organizerCopy.summary,
     websiteUrl:
       organizingOrganization?.websiteUrl || organizerCopy.linkUrl || "https://www.bhrj.org/",
     logoUrl: organizingOrganization?.logoUrl ?? null,

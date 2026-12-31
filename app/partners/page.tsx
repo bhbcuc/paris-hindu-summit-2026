@@ -5,7 +5,7 @@ import { ManagedPageHero } from "@/components/site/managed-page-hero"
 
 export const metadata: Metadata = {
   title: "Organizations",
-  description:"BHRJ organizes the Paris Hindu Summit 2026, Interfaith Forcefield manages it, and regional organizations support it.",
+  description:"BHRJ organizes the Paris Hindu Summit 2027, Interfaith Forcefield manages it, and regional organizations support it.",
 }
 
 export default function PartnersPage() {

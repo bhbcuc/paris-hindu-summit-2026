@@ -13,7 +13,7 @@ const copy = {
     eyebrow:"Four nights in Paris",
     title:"Stay close to the Forum.",
     intro:"Compare five accommodation levels for the Paris Hindu Summit. Every package includes four hotel nights and the local tourist tax.",
-    note:"Local transportation, where included, covers hotel-to-venue return service on 9, 10 and 11 December.",
+    note:"Local transportation, where included, covers return trips between the hotel and the summit. Travel dates will be announced.",
   },
   sponsorship:{
     eyebrow:"Partnership & Sponsorship",

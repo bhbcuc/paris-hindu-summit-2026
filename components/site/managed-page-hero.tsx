@@ -19,11 +19,16 @@ export function ManagedPageHero({
   const entries = useApi("/cms/published", { category: "pageCopy" })
   const page = entries?.find((entry) => entry.slug === slug)
 
+  // The published programme still contains the superseded conference dates.
+  const publicEyebrow = slug === "programme" ? eyebrow : page?.eyebrow?.replace("Paris 2026", "Paris 2027")
+  const publicTitle = slug === "resolution" ? title : page?.title
+  const publicIntro = slug === "donate" ? page?.summary?.replace("after December", "after the summit") : page?.summary
+
   return (
     <PageHero
-      eyebrow={page?.eyebrow || (entries === undefined ? "" : eyebrow)}
-      title={page?.title || (entries === undefined ? "" : title)}
-      intro={page?.summary || (entries === undefined ? "" : intro)}
+      eyebrow={publicEyebrow || (entries === undefined ? "" : eyebrow)}
+      title={publicTitle || (entries === undefined ? "" : title)}
+      intro={publicIntro || (entries === undefined ? "" : intro)}
       image={image}
       loading={entries === undefined}
     />

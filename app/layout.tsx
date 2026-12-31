@@ -22,43 +22,43 @@ const utilityFont = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL("https://parishindusummit.org"),
   title: {
-    default: "Paris Hindu Summit · 2026",
+    default: "Paris Hindu Summit · 2027",
     template: "%s · Paris Hindu Summit",
   },
   description:
-    "Global Solidarity Summit for Bangladeshi Hindus, 10–12 December 2026 in Paris, France.",
+    "Preparations are under way for the Paris Hindu Summit 2027. The new date and venue will be announced here.",
   keywords: [
     "Paris Hindu Summit",
     "Global Forum on Religious Freedom",
     "Hindu minority rights",
     "Bangladeshi Hindus",
     "religious freedom conference Paris",
-    "human rights summit 2026",
+    "human rights summit 2027",
   ],
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: "/",
     siteName: "Paris Hindu Summit",
-    title: "Paris Hindu Summit 2026 · Global Forum on Religious Freedom",
+    title: "Paris Hindu Summit 2027 · Global Forum on Religious Freedom",
     description:
-      "Global Solidarity Summit for Bangladeshi Hindus, 10–12 December 2026 in Paris, France.",
+      "Preparations are under way for the Paris Hindu Summit 2027. The new date and venue will be announced here.",
     images: [
       {
-        url: "/og-image.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Paris Hindu Summit 2026 banner — Global Forum on Religious Freedom and Hindu Rights in Bangladesh, 10–12 December 2026 in Paris",
+        url: "/images/paris-night.png",
+        width: 1672,
+        height: 941,
+        alt: "Paris at night",
       },
     ],
     locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Paris Hindu Summit 2026 · Global Forum on Religious Freedom",
+    title: "Paris Hindu Summit 2027 · Global Forum on Religious Freedom",
     description:
-      "Global Solidarity Summit for Bangladeshi Hindus, 10–12 December 2026 in Paris, France.",
-    images: ["/og-image.jpg"],
+      "Preparations are under way for the Paris Hindu Summit 2027. The new date and venue will be announced here.",
+    images: ["/images/paris-night.png"],
   },
   robots: {
     index: true,
@@ -75,31 +75,16 @@ export const metadata: Metadata = {
 const eventJsonLd = {
   "@context": "https://schema.org",
   "@type": "Event",
-  name: "Paris Hindu Summit 2026",
+  name: "Paris Hindu Summit 2027",
   alternateName: "Global Forum on Religious Freedom and Hindu Minority Rights",
   description:
-    "Global Solidarity Summit for Bangladeshi Hindus, 10–12 December 2026 in Paris, France.",
-  startDate: "2026-12-10T08:30:00+01:00",
-  endDate: "2026-12-12T18:00:00+01:00",
-  eventStatus: "https://schema.org/EventScheduled",
-  eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-  location: {
-    "@type": "Place",
-    name: "Salle des Princes",
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: "12 Rue de Stalingrad",
-      postalCode: "93700",
-      addressLocality: "Drancy, Paris",
-      addressCountry: "FR",
-    },
-  },
+    "Preparations are under way for the Paris Hindu Summit 2027. The new date and venue will be announced here.",
   organizer: {
     "@type": "Organization",
     name: "Paris Hindu Summit",
     url: "https://parishindusummit.org",
   },
-  image: ["https://parishindusummit.org/og-image.jpg"],
+  image: ["https://parishindusummit.org/images/paris-night.png"],
   url: "https://parishindusummit.org",
   inLanguage: ["en", "fr", "bn"],
 }

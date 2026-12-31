@@ -14,7 +14,7 @@ import { event, navItems } from "@/lib/content"
 export function SiteFooter() {
   const settings = useApi("/settings")
   const callout = useEditorialRecord("global-footer-callout", {
-    eyebrow:"Paris · December 2026",
+    eyebrow:"Paris · 2027",
     title:"One room. Many institutions. A shared commitment.",
     linkLabel:"Take part",
     linkUrl:"/engage",
@@ -42,7 +42,7 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="footer-callout">
-        <p className="kicker">{callout.eyebrow}</p>
+        <p className="kicker">{event.announcement}</p>
         <h2>{settings?.footerTitle ?? callout.title}</h2>
         <Button nativeButton={false} render={<Link href={callout.linkUrl || "/engage"} />}>
           {callout.linkLabel} <ArrowUpRightIcon data-icon="inline-end" />
@@ -70,7 +70,7 @@ export function SiteFooter() {
           {settings?.donationsEnabled !== false && <Link href="/donate">Donate</Link>}
         </div>
         <div className="footer-contact">
-          <span><MapPinIcon /> {settings?.venue ?? event.venue}, {settings?.cityCountry ?? "Drancy, Paris"}</span>
+          <span><MapPinIcon /> Venue · {event.venue}</span>
           <a href={`mailto:${settings?.contactEmail ?? "eng.suvra@gmail.com"}`}><MailIcon /> General enquiries</a>
           {settings?.registrationEmail && <a href={`mailto:${settings.registrationEmail}`}><MailIcon /> Registration desk</a>}
           {settings?.pressEmail && <a href={`mailto:${settings.pressEmail}`}><MailIcon /> Press desk</a>}
@@ -104,7 +104,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="footer-legal">
-        <span>© 2026 {settings?.shortName ?? "Paris Hindu Summit"}</span>
+        <span>© 2027 {settings?.shortName ?? "Paris Hindu Summit"}</span>
         <span><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link> · {legal.title}</span>
       </div>
     </footer>

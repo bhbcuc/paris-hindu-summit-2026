@@ -12,8 +12,6 @@ import {
 import { Button } from "@/components/ui/button"
 import { TextReveal } from "@/components/motion/text-reveal"
 import { useApi } from "@/lib/api"
-import { Countdown } from "@/components/site/countdown"
-import { HeroCountdown } from "@/components/site/hero-countdown"
 import { HomeBannerCarousel } from "@/components/site/home-banner-carousel"
 import { ManagedText, useEditorialRecord } from "@/components/site/managed-editorial"
 import {
@@ -27,7 +25,6 @@ import {
   RegionalSection,
 } from "@/components/site/institutional-sections"
 import { event } from "@/lib/content"
-import { formatEventDateRange } from "@/lib/event-format"
 
 export default function HomePage() {
   const settings = useApi("/settings")
@@ -55,12 +52,6 @@ export default function HomePage() {
     linkLabel:"Explore both days",
     linkUrl:"/programme",
   })
-  const eventDates = formatEventDateRange(
-    settings?.eventStartIso,
-    settings?.eventEndIso,
-    settings?.timezone,
-    event.dates
-  )
   const registrationOpen = settings?.registrationOpen !== false
   const donationsEnabled = settings?.donationsEnabled !== false
   const contentReady =
@@ -84,7 +75,7 @@ export default function HomePage() {
       <section className="assembly-home-hero">
         <div className="assembly-home-copy">
           <p className="kicker">
-            {settings?.heroEyebrow ?? "Global summit · December 2026"}
+            {settings?.heroEyebrow ?? "Global summit · 2027"}
           </p>
           <TextReveal
             as="h1"
@@ -125,20 +116,20 @@ export default function HomePage() {
           </div>
           <div className="hero-meta">
             <span>
-              <CalendarDaysIcon /> {eventDates}
+              <CalendarDaysIcon /> {event.dates}
             </span>
             <span>
-              <MapPinIcon /> {settings?.venue ?? event.venue},{" "}
-              {settings?.cityCountry ?? "Drancy, Paris"}
+              <MapPinIcon /> Venue · {event.venue}
             </span>
           </div>
         </div>
-        <div
-          className="assembly-home-date"
-          aria-label="Summit countdown"
-        >
-          <HeroCountdown />
-        </div>
+        <aside className="assembly-home-date summit-update" aria-label="Conference update">
+          <div>
+            <p>Paris Hindu Summit · 2027</p>
+            <h2>{event.dates}</h2>
+            <p>Preparations are under way. We’ll share the date and venue here as soon as they’re confirmed.</p>
+          </div>
+        </aside>
       </section>
 
       <HomeBannerCarousel banners={banners} />
@@ -198,8 +189,7 @@ export default function HomePage() {
             <article key={day._id}>
               <span>{day.tabLabel || `Day 0${index + 1}`}</span>
               <div>
-                <h3>{day.navigationLabel}</h3>
-                <p>{day.summary}</p>
+                <h3>{day.summary}</h3>
               </div>
             </article>
           ))}
@@ -211,19 +201,6 @@ export default function HomePage() {
       <PartnerWall />
 
       <RegionalSection />
-
-      <section className="countdown-section section-shell">
-        <div>
-          <p className="kicker"><ManagedText slug="home-countdown-heading" field="eyebrow" fallback="The room opens in" /></p>
-          <h2>
-            {eventDates}
-            <br />
-            {settings?.cityCountry ?? "Paris, France"}
-          </h2>
-          <p>{settings?.address ?? event.address}</p>
-        </div>
-        <Countdown />
-      </section>
 
       {donationsEnabled && (
         <section className="home-support">
