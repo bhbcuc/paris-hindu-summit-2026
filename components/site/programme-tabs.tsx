@@ -15,7 +15,7 @@ export function ProgrammeTabs() {
         {days.map((day) => <TabsTrigger key={day._id} value={day.slug}><span>{day.tabLabel}</span>{day.summary}</TabsTrigger>)}
       </TabsList>
       {days.map((day) => <TabsContent key={day._id} value={day.slug}>
-        <header className="programme-day-heading"><p className="programme-day-date">{event.dates}</p><h2>{day.summary}</h2><span>{day.sessions.length} programme {day.sessions.length === 1 ? "moment" : "moments"}</span></header>
+        <header className="programme-day-heading"><p className="programme-day-date">{day.dateLabel || event.dates}</p><h2>{day.summary}</h2><span>{day.sessions.length} programme {day.sessions.length === 1 ? "moment" : "moments"}</span></header>
         <div className="schedule-list">
           {day.sessions.map((item) => {
             const details = item.description.split("\n").map((line) => line.trim()).filter(Boolean)

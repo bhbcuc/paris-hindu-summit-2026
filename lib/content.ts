@@ -1,10 +1,17 @@
+const startDate = "2027-05-21"
+const dates = "21–23 May 2027"
+
 export const event = {
   name: "Paris Hindu Summit",
   descriptor: "Global Solidarity Summit for Bangladeshi Hindus",
   theme: "Justice for Bangladeshi Hindus, Solidarity Without Borders",
-  dates: "New date to be announced",
+  dates,
+  startDate,
+  // Midnight in Paris (CEST), independent of the visitor’s timezone.
+  countdownAt: Date.parse(`${startDate}T00:00:00+02:00`),
+  endDate: "2027-05-23",
   venue: "To be Announced",
-  announcement: "Paris Hindu Summit 2027 · Preparations are under way",
+  announcement: `Paris Hindu Summit · ${dates}`,
 }
 
 export const navItems = [

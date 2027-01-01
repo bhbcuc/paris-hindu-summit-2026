@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { TextReveal } from "@/components/motion/text-reveal"
 import { useApi } from "@/lib/api"
+import { HeroCountdown } from "@/components/site/hero-countdown"
+import { Countdown } from "@/components/site/countdown"
 import { HomeBannerCarousel } from "@/components/site/home-banner-carousel"
 import { ManagedText, useEditorialRecord } from "@/components/site/managed-editorial"
 import {
@@ -49,7 +51,7 @@ export default function HomePage() {
     eyebrow:"Conference programme",
     title:"Understand. Engage. Inspire.",
     secondaryText:"Collaborate. Commit. Conclude.",
-    linkLabel:"Explore both days",
+    linkLabel:"Explore the programme",
     linkUrl:"/programme",
   })
   const registrationOpen = settings?.registrationOpen !== false
@@ -123,12 +125,8 @@ export default function HomePage() {
             </span>
           </div>
         </div>
-        <aside className="assembly-home-date summit-update" aria-label="Conference update">
-          <div>
-            <p>Paris Hindu Summit · 2027</p>
-            <h2>{event.dates}</h2>
-            <p>Preparations are under way. We’ll share the date and venue here as soon as they’re confirmed.</p>
-          </div>
+        <aside className="assembly-home-date" aria-label="Summit countdown">
+          <HeroCountdown />
         </aside>
       </section>
 
@@ -201,6 +199,14 @@ export default function HomePage() {
       <PartnerWall />
 
       <RegionalSection />
+
+      <section className="countdown-section section-shell">
+        <div>
+          <p className="kicker">Countdown to the summit</p>
+          <h2>{event.dates}<br />Paris, France</h2>
+        </div>
+        <Countdown />
+      </section>
 
       {donationsEnabled && (
         <section className="home-support">

@@ -1,3 +1,4 @@
+import { event } from "@/lib/content"
 import type { Metadata } from "next"
 import { SmartImage } from "@/components/site/smart-image"
 import Link from "next/link"
@@ -20,7 +21,7 @@ export default function HonorTheVictimsPage() {
       <section className="section-shell drancy-hero">
         <div className="drancy-hero-copy">
           <Link className="drancy-back" href="/programme"><ArrowLeftIcon aria-hidden="true" /> Programme</Link>
-          <p className="kicker">New date to be announced</p>
+          <p className="kicker">Paris Hindu Summit · {event.dates}</p>
           <h1>Honor the Victims</h1>
           <p className="drancy-deck">Post-conference interfaith visit to the Drancy Memorial</p>
           <div className="drancy-location"><MapPinIcon aria-hidden="true" /><span>Drancy, Paris</span></div>

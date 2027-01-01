@@ -20,7 +20,7 @@ export function HomeInfoBar() {
   })
   const facts = [
     [labels.title, event.venue],
-    [labels.summary, settings?.format ?? "Two-day international summit"],
+    [labels.summary, settings?.format ?? "Three-day international summit"],
     [labels.body, settings?.delegateInfo ?? "International delegates"],
     [labels.secondaryText, settings?.languages ?? "English · French · Bengali"],
   ]

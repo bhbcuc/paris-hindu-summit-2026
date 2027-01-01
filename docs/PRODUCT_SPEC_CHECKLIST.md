@@ -1,14 +1,14 @@
 # Product specification checklist
 
-Last reviewed: 31 December 2026
+Last reviewed: 1 January 2027
 Source of truth: `Paris_Website_Spec.pdf`, supplied 26 July 2026
 Target launch: August 2026
-Event: Paris Hindu Summit 2027. Preparations are under way. Date and venue pending.
+Event: Paris Hindu Summit, 21–23 May 2027. Venue pending.
 
-The 31 December organiser request supersedes the previous schedule. The live
-public site hides superseded dates, the dated banner and both countdowns.
-Before confirming a new schedule, reconcile published page copy, programme
-labels, venue, announcement and event metadata.
+The 1 January update restores both homepage countdowns to the beginning of
+21 May in Paris. The organising committee lists Anavesh Chakrabarti.
+Day 01 and Day 02 correspond to 21 and 22 May. The preparation day and
+memorial visit have no confirmed date. Admin can adjust the start time on 21 May.
 
 On 31 December 2026, commit `4accf88` shipped to the production Worker
 `summit-website` as version `f5ad3a60-8bb2-40f1-b7ab-9704a0009f21`.
@@ -237,7 +237,7 @@ items are closed as out of scope rather than pending.
 
 - [x] Event name, theme/tagline, date/time/timezone, venue, full address, format, delegates, and languages.
 - [x] Website logo and favicon can be uploaded to Convex storage, selected, and changed from Site Settings.
-- [x] Admin-managed event start time drives the public countdown.
+- [x] Both public countdowns use the confirmed summit date in Paris.
 - [x] Announcement content and enabled state.
 - [x] Contact, registration and press emails, phone, and WhatsApp.
 - [x] Facebook, X/Twitter, Instagram, and YouTube links.

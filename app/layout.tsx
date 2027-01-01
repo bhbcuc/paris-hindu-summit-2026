@@ -7,6 +7,7 @@ import { AnimatedToastProvider } from "@/components/motion/animated-toast-provid
 import { RouteChrome } from "@/components/site/route-chrome"
 import { ThemeProvider } from "@/components/theme-provider"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { event } from "@/lib/content"
 import { cn } from "@/lib/utils"
 
 const bodyFont = Inter({ subsets: ["latin"], variable: "--font-body-family" })
@@ -19,14 +20,15 @@ const utilityFont = Geist_Mono({
   variable: "--font-utility-family",
 })
 
+const description = `Join the Paris Hindu Summit in Paris, France, ${event.dates}. Venue details will follow.`
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://parishindusummit.org"),
   title: {
-    default: "Paris Hindu Summit · 2027",
+    default: event.announcement,
     template: "%s · Paris Hindu Summit",
   },
-  description:
-    "Preparations are under way for the Paris Hindu Summit 2027. The new date and venue will be announced here.",
+  description,
   keywords: [
     "Paris Hindu Summit",
     "Global Forum on Religious Freedom",
@@ -41,8 +43,7 @@ export const metadata: Metadata = {
     url: "/",
     siteName: "Paris Hindu Summit",
     title: "Paris Hindu Summit 2027 · Global Forum on Religious Freedom",
-    description:
-      "Preparations are under way for the Paris Hindu Summit 2027. The new date and venue will be announced here.",
+    description,
     images: [
       {
         url: "/images/paris-night.png",
@@ -56,8 +57,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Paris Hindu Summit 2027 · Global Forum on Religious Freedom",
-    description:
-      "Preparations are under way for the Paris Hindu Summit 2027. The new date and venue will be announced here.",
+    description,
     images: ["/images/paris-night.png"],
   },
   robots: {
@@ -77,8 +77,11 @@ const eventJsonLd = {
   "@type": "Event",
   name: "Paris Hindu Summit 2027",
   alternateName: "Global Forum on Religious Freedom and Hindu Minority Rights",
-  description:
-    "Preparations are under way for the Paris Hindu Summit 2027. The new date and venue will be announced here.",
+  description,
+  startDate: event.startDate,
+  endDate: event.endDate,
+  eventStatus: "https://schema.org/EventScheduled",
+  location: { "@type": "Place", name: "Paris, France" },
   organizer: {
     "@type": "Organization",
     name: "Paris Hindu Summit",

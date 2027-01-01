@@ -3638,40 +3638,10 @@ body small:not([data-preserve-compact]) {
   gap: .6rem 1.25rem;
   flex-wrap: wrap;
 }
-.summit-update {
-  min-height: 26rem;
-  align-content: end;
-  justify-items: start;
-  background: linear-gradient(0deg, #081632 2%, #0b1f40d9 38%, #0a183422 95%),
-    url("/images/paris-night.webp") center / cover;
-}
-.summit-update::before,
-.summit-update::after { content: none; }
-.summit-update > div { max-width: 32rem; }
-.summit-update p:first-child {
-  font: 700 .8125rem/1.5 var(--font-mono-stack);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: #ffdb99;
-}
-.summit-update h2 {
-  margin: 1rem 0 1.25rem;
-  font: 750 clamp(2.4rem, 1.3rem + 3vw, 4.75rem)/1.03 var(--font-body-stack);
-  letter-spacing: -.055em;
-  text-wrap: balance;
-  color: white;
-}
-.summit-update p:last-child {
-  max-width: 42ch;
-  font-size: 1.0625rem;
-  line-height: 1.55;
-  text-wrap: pretty;
-}
 @media (max-width: 720px) {
   .site-header .brand-lockup small { display: none; }
   .announcement-strip { padding-inline: .4rem; letter-spacing: 0; font-size: clamp(.575rem, 2.75vw, .75rem); }
   .assembly-home-copy .hero-meta { align-items: start; flex-direction: column; }
-  .summit-update { min-height: 23rem; padding: 2rem 1.2rem; }
   .home-info-bar div { min-height: auto; gap: .4rem; padding-block: 1rem; }
 }
 @media (min-width: 1051px) {
